@@ -7,6 +7,16 @@ Free, open source film emulation for Premiere Pro. It models the way film works 
 - **Film:** halation, bloom and grain, sized for Super 8, 16mm, 35mm or 65mm
 - **Fast on NVIDIA cards:** about 1 to 3 ms of effect time per 4K frame on an RTX 5070
 
+## Before and after
+| Rec.709 | With OpenEmulation |
+|---|---|
+| ![Woman with flowers in her hair among green leaves, Rec.709](docs/images/garden-before.jpg) | ![Woman with flowers in her hair among green leaves, with OpenEmulation](docs/images/garden-after.jpg) |
+| ![Fans waving flags at a night rugby match, Rec.709](docs/images/stadium-before.jpg) | ![Fans waving flags at a night rugby match, with OpenEmulation](docs/images/stadium-after.jpg) |
+| ![Woman with a red umbrella in a flower meadow, Rec.709](docs/images/umbrella-before.jpg) | ![Woman with a red umbrella in a flower meadow, with OpenEmulation](docs/images/umbrella-after.jpg) |
+| ![Man in a blue and yellow jacket by a canal, Rec.709](docs/images/jacket-before.jpg) | ![Man in a blue and yellow jacket by a canal, with OpenEmulation](docs/images/jacket-after.jpg) |
+
+Every "after" uses the plugin's default settings (Crimson look, 35mm). Click a picture for the 2560x1440 version. [How these were made, and credits](docs/images/CREDITS.md).
+
 ## Install (Windows)
 1. Download `OpenEmulation-0.5-Windows.zip` from Releases and unzip it.
 2. Close Premiere.
