@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/adamsaldev/OpenEmulation/releases/download/v0.6/OpenEmulation-0.6-macOS.pkg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/download-macos-dark.svg"><img src="docs/images/buttons/download-macos-light.svg" alt="Download OpenEmulation 0.6 for macOS"></picture></a>
-  <a href="https://github.com/adamsaldev/OpenEmulation/releases/download/v0.6/OpenEmulation-0.6-Windows.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/download-windows-dark.svg"><img src="docs/images/buttons/download-windows-light.svg" alt="Download OpenEmulation 0.6 for Windows"></picture></a>
+  <a href="https://github.com/adamsaldev/OpenEmulation/releases/download/v0.6/OpenEmulation-0.6-macOS.pkg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/get-macos-dark.svg"><img src="docs/images/buttons/get-macos-light.svg" alt="Download OpenEmulation 0.6 for macOS"></picture></a>
+  <a href="https://github.com/adamsaldev/OpenEmulation/releases/download/v0.6/OpenEmulation-0.6-Windows.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/get-windows-dark.svg"><img src="docs/images/buttons/get-windows-light.svg" alt="Download OpenEmulation 0.6 for Windows"></picture></a>
 </p>
 
 <p align="center">
@@ -145,4 +145,4 @@ These two can also decode camera log formats directly.
 ## License
 OpenEmulation is free and open source under the [MIT license](LICENSE). The pictures have [their own licenses](docs/images/CREDITS.md).
 
-<sub>Looks other than Cinema are creative variations, not measured film stocks. Not affiliated with or endorsed by Adobe, Apple, Kodak, Sony, NVIDIA, AMD, Intel or Blackmagic Design. Product names belong to their owners.</sub>
+<sub>Looks other than Cinema are creative variations, not measured film stocks. Not affiliated with or endorsed by Adobe, Apple, Microsoft, Kodak, Sony, NVIDIA, AMD, Intel or Blackmagic Design. Product names belong to their owners.</sub>
