@@ -1,5 +1,7 @@
 #include "oe_core.h"
+#ifdef __AVX2__
 #include <immintrin.h>
+#endif
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -7,10 +9,15 @@
 #include <thread>
 #include <vector>
 #define __DEVICE__ static inline
+#ifdef __AVX2__
+static inline int nearest(float x) { return _mm_cvtss_si32(_mm_set_ss(x)); }
+#else
+static inline int nearest(float x) { return (int)__builtin_roundevenf(x); }
+#endif
 // Fast inline math. Relative error is around 1e-6, far below one step of 10-bit video.
 static inline float _exp2f(float x) {
   x = x < -126.0f ? -126.0f : x > 127.0f ? 127.0f : x;
-  int i = _mm_cvtss_si32(_mm_set_ss(x)); float f = (x - (float)i) * 0.69314718f;
+  int i = nearest(x); float f = (x - (float)i) * 0.69314718f;
   float p = 1.0f + f * (1.0f + f * (0.5f + f * (0.16666667f + f * (0.041666667f + f * (0.0083333333f + f * 0.0013888889f)))));
   union { int i; float f; } u; u.i = (i + 127) << 23; return p * u.f;
 }
@@ -29,6 +36,7 @@ static inline float _fmaxf(float a, float b) { return a > b ? a : b; }
 static inline float _fminf(float a, float b) { return a < b ? a : b; }
 static inline float _clampf(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
 #define make_float3(a, b, c) float3{(a), (b), (c)}
+#ifdef __AVX2__
 static inline __m256 exp2x8(__m256 x) {
   x = _mm256_max_ps(x, _mm256_set1_ps(-126.0f));
   __m256i i = _mm256_cvtps_epi32(x); __m256 f = _mm256_mul_ps(_mm256_sub_ps(x, _mm256_cvtepi32_ps(i)), _mm256_set1_ps(0.69314718f));
@@ -42,6 +50,20 @@ static inline float sum8(__m256 v) { __m128 a = _mm_add_ps(_mm256_castps256_ps12
   for (int j = 0; j < 2; j++) t[j] = exp2x8(_mm256_fmadd_ps(C, _mm256_load_ps(DYE_C + j * 8), _mm256_fmadd_ps(M, _mm256_load_ps(DYE_M + j * 8), _mm256_mul_ps(Y, _mm256_load_ps(DYE_Y + j * 8))))); \
   auto dot = [&](const float* w) { return sum8(_mm256_fmadd_ps(t[0], _mm256_load_ps(w), _mm256_mul_ps(t[1], _mm256_load_ps(w + 8)))); }; \
   r = dot(VIEW_R); g = dot(VIEW_G); b = dot(VIEW_B); }
+#else  // Apple silicon and Macs without AVX2: the same steps, and the compiler picks the instructions
+typedef float V8 __attribute__((vector_size(32))); typedef int I8 __attribute__((vector_size(32)));
+static inline V8 exp2x8(V8 x) {
+  x = __builtin_elementwise_max(x, (V8){} - 126.0f);
+  V8 n = __builtin_elementwise_roundeven(x), f = (x - n) * 0.69314718f, p = (V8){} + 0.0013888889f;
+  for (float c : {0.0083333333f, 0.041666667f, 0.16666667f, 0.5f, 1.0f, 1.0f}) p = p * f + c;
+  return p * (V8)((__builtin_convertvector(n, I8) + 127) << 23);
+}
+#define SPECTRAL16_DEF static inline void spectral16(float c, float m, float y, float& r, float& g, float& b) { \
+  const float k = -3.32192809f; V8 t[2]; auto at = [](const float* p, int j) { return ((const V8*)p)[j]; }; \
+  for (int j = 0; j < 2; j++) t[j] = exp2x8(at(DYE_C, j) * (c * k) + at(DYE_M, j) * (m * k) + at(DYE_Y, j) * (y * k)); \
+  auto dot = [&](const float* w) { V8 v = t[0] * at(w, 0) + t[1] * at(w, 1); return (v[0] + v[1] + v[2] + v[3]) + (v[4] + v[5] + v[6] + v[7]); }; \
+  r = dot(VIEW_R); g = dot(VIEW_G); b = dot(VIEW_B); }
+#endif
 #include "engine.generated.h"
 
 static void parallelRows(int h, const std::function<void(int, int)>& fn) {

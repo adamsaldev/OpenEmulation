@@ -14,8 +14,8 @@ cl /nologo /I "%SDK%\Headers" /EP OpenEmulationPiPL.r > build\pipl.rr || exit /b
 "%SDK%\Resources\PiPLtool.exe" build\pipl.rr build\pipl.rrc || exit /b 1
 cl /nologo /DMSWindows /EP build\pipl.rrc > build\pipl.rc || exit /b 1
 rc /nologo /fo build\pipl.res build\pipl.rc || exit /b 1
-cl /nologo /std:c++17 /O2 /EHsc /MT /W3 /D_CRT_SECURE_NO_WARNINGS /DPRWIN_ENV /DMSWindows /I "%PRSDK%\Headers" /I "%SDK%\Headers\SP" /I "%SDK%\Headers" /c OpenEmulationGPU.cpp oe_gpu.cpp /Fobuild\ || exit /b 1
-cl /nologo /std:c++17 /O2 /fp:fast /arch:AVX2 /EHsc /MT /W3 /LD %DEF% %INC% OpenEmulation.cpp oe_core.cpp build\OpenEmulationGPU.obj build\oe_gpu.obj "%SDK%\Util\AEFX_SuiteHelper.c" build\pipl.res /Fobuild\ /Febuild\OpenEmulation.aex /link /IMPLIB:build\OpenEmulation.lib || exit /b 1
+cl /nologo /std:c++17 /O2 /EHsc /MT /W3 /D_CRT_SECURE_NO_WARNINGS /DPRWIN_ENV /DMSWindows /I "%PRSDK%\Headers" /I "%SDK%\Headers\SP" /I "%SDK%\Headers" /c OpenEmulationGPU.cpp oe_gpu.cpp oe_cl.cpp /Fobuild\ || exit /b 1
+cl /nologo /std:c++17 /O2 /fp:fast /arch:AVX2 /EHsc /MT /W3 /LD %DEF% %INC% OpenEmulation.cpp oe_core.cpp build\OpenEmulationGPU.obj build\oe_gpu.obj build\oe_cl.obj "%SDK%\Util\AEFX_SuiteHelper.c" build\pipl.res /Fobuild\ /Febuild\OpenEmulation.aex /link /IMPLIB:build\OpenEmulation.lib || exit /b 1
 cl /nologo /std:c++17 /O2 /EHsc /MT /W3 %DEF% %INC% host_test.cpp /Fobuild\ /Febuild\host_test.exe || exit /b 1
 cl /nologo /std:c++17 /O2 /EHsc /MT /W3 /D_CRT_SECURE_NO_WARNINGS /DPRWIN_ENV /DMSWindows /I "%PRSDK%\Headers" /I "%SDK%\Headers\SP" /I "%SDK%\Headers" gpu_host_test.cpp build\oe_core.obj /Fobuild\ /Febuild\gpu_host_test.exe || exit /b 1
 echo Built build\OpenEmulation.aex

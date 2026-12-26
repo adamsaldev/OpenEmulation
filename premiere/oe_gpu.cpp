@@ -2,10 +2,8 @@
 #include <windows.h>
 #include "oe_gpu.h"
 #include "oe_gpu_params.h"
+#include "oe_gpu_plan.h"
 #include "oe_gpu_ptx.generated.h"
-#include <algorithm>
-#include <cmath>
-#include <cstring>
 #include <new>
 
 typedef unsigned long long DevPtr;
@@ -37,22 +35,6 @@ OeGpu* oeGpuCreate() {
 }
 void oeGpuDestroy(OeGpu* g) { if (g) { driver().unload(g->module); delete g; } }
 
-// Same reduction and kernel width as blurred() in oe_core.cpp
-struct GlowPlan { int d, w, h, r; float sigma; size_t bytes() const { return (size_t)w * h * 16; } };
-static GlowPlan plan(int w, int h, float sigma) {
-  GlowPlan g; g.d = std::max(1, std::min(8, (int)std::floor(sigma / 2))); g.w = (w + g.d - 1) / g.d; g.h = (h + g.d - 1) / g.d;
-  g.sigma = std::max(sigma / g.d, 0.4f); g.r = std::min((int)std::ceil(g.sigma * 3), (int)OE_MAX_RADIUS); return g;
-}
-static float micronsPerPixel(int w, const OeParams& p) { return p.gateMm * 1000.0f / w; }
-static GlowPlan halPlan(int w, int h, const OeParams& p) { return plan(w, h, 130.0f / micronsPerPixel(w, p)); }
-static GlowPlan bloomPlan(int w, int h, const OeParams& p) { return plan(w, h, 0.014f * w); }
-
-size_t oeGpuScratchBytes(int w, int h, const OeParams& p) {  // each glow keeps its result; one shared buffer for the pass in between
-  if (w < 1 || h < 1) return 0;
-  size_t a = p.halation > 0 ? halPlan(w, h, p).bytes() : 0, b = p.bloom > 0 ? bloomPlan(w, h, p).bytes() : 0;
-  return a + b + std::max(a, b);
-}
-
 static bool launch(void* stream, void* fn, int w, int h, void** args) { return driver().launch(fn, (w + 15) / 16, (h + 15) / 16, 1, 16, 16, 1, 0, stream, args, nullptr) == 0; }
 static bool glow(void* st, OeGpu* g, OeGpuFrame& f, OeGpuSettings& s, const GlowPlan& pl, DevPtr out, DevPtr temp, OeGpuGlow& result) {
   result = {out, pl.w, pl.h}; int d = pl.d;
@@ -68,11 +50,7 @@ static bool glow(void* st, OeGpu* g, OeGpuFrame& f, OeGpuSettings& s, const Glow
 bool oeGpuRender(OeGpu* g, DevPtr src, long long ss, DevPtr dst, long long ds, int w, int h, bool half, const OeParams& p, DevPtr scratch, void* stream) {
   if (!g || w < 1 || h < 1 || (!scratch && oeGpuScratchBytes(w, h, p))) return false;
   OeGpuFrame f{src, dst, ss, ds, w, h, half};
-  OeGpuSettings s{}; const float um = micronsPerPixel(w, p);
-  s.input = p.input; s.output = p.output; s.bottomUp = p.bottomUp; s.ev = p.ev; s.range = p.range; s.contrast = p.contrast; s.depth = p.depth; s.punch = p.punch;
-  s.warmth = p.warmth; s.tint = p.tint; s.fade = p.fade; s.halation = p.halation; s.bloom = p.bloom; s.grain = p.grain; s.strength = p.strength;
-  s.um = um; s.cell = std::max(9.0f / um, 1.0f); s.seed = (float)(((p.frame % 997) + 997) % 997);
-  oeLookValues(p.look, s.look, 24);
+  OeGpuSettings s{}; fillSettings(s, w, p);
   OeGpuGlow hal{}, blm{}; DevPtr at = scratch;
   const size_t a = p.halation > 0 ? halPlan(w, h, p).bytes() : 0, b = p.bloom > 0 ? bloomPlan(w, h, p).bytes() : 0; const DevPtr temp = at + a + b;
   if (a && !glow(stream, g, f, s, halPlan(w, h, p), at, temp, hal)) return false;

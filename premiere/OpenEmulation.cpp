@@ -21,8 +21,8 @@ enum { ID_INPUT = 1, ID_OUTPUT, ID_LOOK, ID_STRENGTH, ID_COLOR, ID_EXPOSURE, ID_
 
 static const char* INPUTS = "Rec.709|SDR Rec.2020|Display P3|ACEScct|DaVinci Intermediate";
 static const char* OUTPUTS = "Auto (follow input)|Rec.709|SDR Rec.2020|Display P3|ACEScct|DaVinci Intermediate";
-static const int VERSION_NUMBER = PF_VERSION(0, 5, 0, PF_Stage_DEVELOP, 1);
-static_assert(PF_VERSION(0, 5, 0, PF_Stage_DEVELOP, 1) == 163841, "keep in step with the PiPL");
+static const int VERSION_NUMBER = PF_VERSION(0, 6, 0, PF_Stage_DEVELOP, 1);
+static_assert(PF_VERSION(0, 6, 0, PF_Stage_DEVELOP, 1) == 196609, "keep in step with the PiPL");
 static_assert(PF_OutFlag_NON_PARAM_VARY == 0x4 && PF_OutFlag2_SUPPORTS_THREADED_RENDERING == 0x8000000, "keep in step with the PiPL");
 
 static PF_Err GlobalSetup(PF_InData* in_data, PF_OutData* out_data) {
@@ -108,7 +108,7 @@ extern "C" DllExport PF_Err PluginDataEntryFunction2(PF_PluginDataPtr inPtr, PF_
 extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd, PF_InData* in_data, PF_OutData* out_data, PF_ParamDef* params[], PF_LayerDef* output, void*) {
   try {
     switch (cmd) {
-      case PF_Cmd_ABOUT: PF_SPRINTF(out_data->return_msg, "OpenEmulation 0.5\rFree, open source film emulation (MIT)."); break;
+      case PF_Cmd_ABOUT: PF_SPRINTF(out_data->return_msg, "OpenEmulation 0.6\rFree, open source film emulation (MIT)."); break;
       case PF_Cmd_GLOBAL_SETUP: return GlobalSetup(in_data, out_data);
       case PF_Cmd_PARAMS_SETUP: return ParamsSetup(in_data, out_data);
       case PF_Cmd_RENDER: return Render(in_data, out_data, params, output);

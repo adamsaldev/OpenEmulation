@@ -1,5 +1,9 @@
 // Loads the finished .aex the way Premiere does and renders one frame. host_test plugin.aex in.raw w h out.raw
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
 #include "AEConfig.h"
 #include "entry.h"
 #include "AEFX_SuiteHelper.h"
@@ -8,6 +12,7 @@
 #include "AE_EffectCB.h"
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -23,10 +28,16 @@ static A_long reg(PF_PluginDataPtr, const A_u_char* name, const A_u_char* match,
   printf("registers: name '%s' match '%s' category '%s' entry '%s' api %ld.%ld\n", name, match, cat, entry, (long)maj, (long)min); return 0; }
 int main(int c, char** v) {
   if (c < 6) return 2;
+#ifdef _WIN32
   HMODULE m = LoadLibraryA(v[1]); if (!m) { printf("load failed %lu\n", GetLastError()); return 3; }
   HRSRC r = FindResourceA(m, MAKEINTRESOURCEA(16000), "PiPL"); printf("PiPL resource: %lu bytes\n", r ? SizeofResource(m, r) : 0);
-  auto entry = (PF_Err(*)(PF_PluginDataPtr, PF_PluginDataCB2, SPBasicSuite*, const char*, const char*))GetProcAddress(m, "PluginDataEntryFunction2");
-  auto fx = (PF_Err(*)(PF_Cmd, PF_InData*, PF_OutData*, PF_ParamDef**, PF_LayerDef*, void*))GetProcAddress(m, "EffectMain"); if (!entry || !fx) return 4;
+#define OE_SYM(n) GetProcAddress(m, n)
+#else  // the program inside the bundle; the PiPL is a separate file there
+  void* m = dlopen(v[1], RTLD_NOW | RTLD_LOCAL); if (!m) { printf("load failed: %s\n", dlerror()); return 3; }
+#define OE_SYM(n) dlsym(m, n)
+#endif
+  auto entry = (PF_Err(*)(PF_PluginDataPtr, PF_PluginDataCB2, SPBasicSuite*, const char*, const char*))OE_SYM("PluginDataEntryFunction2");
+  auto fx = (PF_Err(*)(PF_Cmd, PF_InData*, PF_OutData*, PF_ParamDef**, PF_LayerDef*, void*))OE_SYM("EffectMain"); if (!entry || !fx) return 4;
   printf("entry err %d\n", (int)entry(nullptr, (PF_PluginDataCB2)reg, nullptr, "Adobe Premiere Pro", "26.0"));
   suite.AddSupportedPixelFormat = addFmt; suite.ClearSupportedPixelFormats = clrFmt; suite.GetPixelFormat = getFmt;
   SPBasicSuite sp{}; sp.AcquireSuite = acquire; sp.ReleaseSuite = release;
@@ -51,5 +62,8 @@ int main(int c, char** v) {
     current = PrPixelFormat_ARGB_4444_8u; ps[0].u.ld.rowbytes = O.rowbytes = w * 4; ps[0].u.ld.data = s8.data(); O.data = d8.data(); int e = fx(PF_Cmd_RENDER, &in, &out, pp.data(), &O, nullptr); double mx = 0;
     for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { auto o = (float*)&d[(size_t)stride * (y + 1) + x * 16]; double q = fabs(o[2] * 255 - d8[(size_t)y * w + x].red); if (q > mx) mx = q; } printf("render 8-bit err %d, max difference from 32f %.2f/255\n", e, mx); }; L8(true);
   PF_LayerDef Z = O; Z.width = Z.height = 0; printf("empty frame err %d\n", (int)fx(PF_Cmd_RENDER, &in, &out, pp.data(), &Z, nullptr));
-  printf("suites left open: %d\n", acquired); FreeLibrary(m);
+  printf("suites left open: %d\n", acquired); 
+#ifdef _WIN32
+  FreeLibrary(m);
+#endif
 }
