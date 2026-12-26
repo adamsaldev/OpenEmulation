@@ -3,14 +3,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/adamsaldev/OpenEmulation/releases/download/v0.5/OpenEmulation-0.5-Windows.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/download-dark.svg"><img src="docs/images/badges/download-light.svg" alt="Download OpenEmulation 0.5 for Windows"></picture></a>
+  <a href="https://github.com/adamsaldev/OpenEmulation/releases/download/v0.5/OpenEmulation-0.5-Windows.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/download-dark.svg"><img src="docs/images/buttons/download-light.svg" alt="Download OpenEmulation 0.5 for Windows"></picture></a>
 </p>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-premiere-dark.svg"><img src="docs/images/badges/badge-premiere-light.svg" alt="Premiere Pro 2026"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-gpu-dark.svg"><img src="docs/images/badges/badge-gpu-light.svg" alt="NVIDIA CUDA"></picture>
-  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-license-dark.svg"><img src="docs/images/badges/badge-license-light.svg" alt="MIT License"></picture></a>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-status-dark.svg"><img src="docs/images/badges/badge-status-light.svg" alt="Pre-release"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/badge-premiere-dark.svg"><img src="docs/images/buttons/badge-premiere-light.svg" alt="Premiere Pro 2026"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/badge-gpu-dark.svg"><img src="docs/images/buttons/badge-gpu-light.svg" alt="NVIDIA CUDA"></picture>
+  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/badge-license-dark.svg"><img src="docs/images/buttons/badge-license-light.svg" alt="MIT License"></picture></a>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/badge-status-dark.svg"><img src="docs/images/buttons/badge-status-light.svg" alt="Pre-release"></picture>
 </p>
 
 <p align="center">

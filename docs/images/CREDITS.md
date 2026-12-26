@@ -31,4 +31,4 @@ The `jacket` picture is *Tears of Steel* frame `05_1a_00789`.
 
 `logo.svg`, `logo-white.svg` and `dye-density.svg` were made for this project and are MIT licensed.
 
-The badges in `badges/` were made for this project. Their Premiere Pro and NVIDIA icons come from [Simple Icons](https://github.com/simple-icons/simple-icons) and are trademarks of Adobe and NVIDIA, used only to show compatibility. The other icons are [GitHub Octicons](https://github.com/primer/octicons) (MIT, copyright GitHub Inc.). Text in `hero`, `looks` and the badges is set in [Host Grotesk](https://github.com/google/fonts/tree/main/ofl/hostgrotesk) (SIL Open Font License 1.1).
+The badges in `buttons/` were made for this project. Their Premiere Pro and NVIDIA icons come from [Simple Icons](https://github.com/simple-icons/simple-icons) and are trademarks of Adobe and NVIDIA, used only to show compatibility. The other icons are [GitHub Octicons](https://github.com/primer/octicons) (MIT, copyright GitHub Inc.). Text in `hero`, `looks` and the badges is set in [Host Grotesk](https://github.com/google/fonts/tree/main/ofl/hostgrotesk) (SIL Open Font License 1.1).
