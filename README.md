@@ -17,6 +17,17 @@ Free, open source film emulation for Premiere Pro. It models the way film works 
 
 Every "after" uses the plugin's default settings (Crimson look, 35mm). Click a picture for the 2560x1440 version. [How these were made, and credits](docs/images/CREDITS.md).
 
+## Why the color looks like film: dye density
+A digital screen makes color by adding light. A film print starts with white light and takes color away, using layers of cyan, magenta and yellow dye. That difference is a big part of the film look, so OpenEmulation models the dyes themselves.
+
+![Density curves of the three print dyes, and red, green and blue getting deeper and darker as dye is added](docs/images/dye-density.svg)
+
+- **Rich colors get darker, not brighter.** More dye blocks more light. In the model, a red with four times the dye (0.5 to 2.0) goes from passing 48% of the light to 12%, and gets deeper as it does. A plain saturation slider does not do this.
+- **Dyes are not clean filters.** Each one also blocks some light meant for the other two. That overlap bends hues and gives film its own color separation.
+- **It is calculated by wavelength.** For every pixel, the plugin shines light through the three dyes at 16 wavelengths using the Beer-Lambert law, `light = 10^-(C + M + Y)`, where C, M and Y are the dye densities at that wavelength. The result is then converted to what the eye sees with the CIE 1931 color matching functions.
+
+The dye curves were read by eye from Kodak's published data for its 2383 print film, so they are close, not lab measurements. "Primary punch" is a creative control on top; set it to 0 for the film model without it. The full model, its approximations and its sources are in [SCIENCE.md](SCIENCE.md).
+
 ## Install (Windows)
 1. Download `OpenEmulation-0.5-Windows.zip` from Releases and unzip it.
 2. Close Premiere.
