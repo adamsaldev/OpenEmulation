@@ -29,6 +29,6 @@ The `jacket` picture is *Tears of Steel* frame `05_1a_00789`.
 
 `hero` puts the two `jacket` pictures side by side with a split, darkening and text added. `looks` is the `garden` frame rendered with each look at the same halation and grain, cropped, with labels added.
 
-`logo.svg` and `dye-density.svg` were made for this project and are MIT licensed.
+`logo.svg`, `logo-white.svg` and `dye-density.svg` were made for this project and are MIT licensed.
 
 Text in `hero` and `looks` is set in [Host Grotesk](https://github.com/google/fonts/tree/main/ofl/hostgrotesk) (SIL Open Font License 1.1).
