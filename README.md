@@ -113,7 +113,7 @@ The dye curves were read by eye from Kodak's published data for its 2383 print f
 |---|---|---|
 | Windows, NVIDIA | CUDA | 0.5 used in Premiere Pro 2026 on real 4K footage. 0.6 gives the same picture in our tests |
 | Windows, AMD or Intel graphics | OpenCL | OpenCL version tested outside Premiere, on an NVIDIA card. Not yet tried on AMD or Intel |
-| Mac, Apple silicon or Intel | Metal | Installer, loading and rendering tested on both kinds of Mac, macOS 15. Not yet tried inside Premiere |
+| Mac, Apple silicon or Intel | Metal | Installer, loading and rendering tested on both kinds of Mac (macOS 15, plus 26 on Apple silicon). Not yet tried inside Premiere |
 | Any other card or renderer | Processor | Same look, slower: about half a second per 4K frame on a Ryzen 7 5800X |
 
 Every version is built from the same film model, and the colors match to within a tenth of an 8-bit step.
