@@ -4,8 +4,8 @@ These pictures are not covered by the project's MIT license. They keep the licen
 
 | Pictures | Source | License |
 |---|---|---|
-| `jacket` | *Tears of Steel* original footage. (CC) Blender Foundation, [mango.blender.org](https://mango.blender.org) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| `garden` | [Rafael Nicida on Pexels](https://www.pexels.com/video/4k-slog-3-15725202/) | [Pexels License](https://www.pexels.com/license/) |
+| `jacket`, `hero` | *Tears of Steel* original footage. (CC) Blender Foundation, [mango.blender.org](https://mango.blender.org) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `garden`, `looks` | [Rafael Nicida on Pexels](https://www.pexels.com/video/4k-slog-3-15725202/) | [Pexels License](https://www.pexels.com/license/) |
 | `umbrella` | [Imad Clicks on Pexels](https://www.pexels.com/video/sony-slog-3-footage-free-download-for-color-grading-16270535/) | [Pexels License](https://www.pexels.com/license/) |
 | `stadium` | [Magda Ehlers on Pexels](https://www.pexels.com/video/exciting-rugby-match-night-crowd-scene-32469704/) | [Pexels License](https://www.pexels.com/license/) |
 
@@ -26,3 +26,7 @@ Exposure was corrected before the LUT on two shots, for both the before and the 
 The "before" picture was run through the OpenEmulation 0.5 plugin at 3840x2160 with its default settings. All finished pictures were scaled to 2560x1440, and the 4096-wide `jacket` frame was first cropped to 16:9.
 
 The `jacket` picture is *Tears of Steel* frame `05_1a_00789`.
+
+`hero` puts the two `jacket` pictures side by side with a split, darkening and text added. `looks` is the `garden` frame rendered with each look at the same halation and grain, cropped, with labels added.
+
+`logo.svg` and `dye-density.svg` were made for this project and are MIT licensed.

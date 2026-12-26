@@ -1,23 +1,80 @@
-# OpenEmulation
+<p align="center">
+  <img src="docs/images/hero.jpg" alt="OpenEmulation: film emulation for Premiere Pro, free and open source. A street scene split between plain Rec.709 and the film look.">
+</p>
 
-Free, open source film emulation for Premiere Pro. It models the way film works (negative, color couplers, grain, halation, print stock and dyes) instead of applying a fixed LUT. MIT licensed.
+<p align="center">
+  <a href="https://github.com/adamsaldev/OpenEmulation/releases/download/v0.5/OpenEmulation-0.5-Windows.zip"><img src="https://img.shields.io/badge/Download_for_Windows-v0.5-d8322e?style=for-the-badge" alt="Download OpenEmulation 0.5 for Windows"></a>
+</p>
 
-- **8 looks:** Cinema, Crimson, Golden, Night Drive, Portrait, Chrome, Faded, Silver
-- **Color:** exposure, contrast, color depth, primary punch, warmth, tint, fade
-- **Film:** halation, bloom and grain, sized for Super 8, 16mm, 35mm or 65mm
-- **Fast on NVIDIA cards:** about 1 to 3 ms of effect time per 4K frame on an RTX 5070
+<p align="center">
+  <img src="https://img.shields.io/badge/Premiere_Pro-2026-3a45cf" alt="Premiere Pro 2026">
+  <img src="https://img.shields.io/badge/GPU-NVIDIA_CUDA-1fae45" alt="GPU: NVIDIA CUDA">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/status-pre--release-b58a00" alt="Status: pre-release">
+</p>
+
+<p align="center">
+  <a href="#before-and-after">Before and after</a> ·
+  <a href="#eight-looks">Looks</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#use">Use</a> ·
+  <a href="#the-science-dye-density">Science</a> ·
+  <a href="#compatibility">Compatibility</a>
+</p>
+
+OpenEmulation gives digital footage the color, grain and glow of a film print. It does not apply a fixed LUT. It models the film itself: negative, color couplers, grain, halation, print stock and dyes.
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><h3>Real film model</h3>Every pixel passes through a film negative, then a print, then light shining through three dyes.</td>
+    <td width="33%" valign="top"><h3>Halation and grain</h3>Highlights glow red the way film does. Grain is sized for Super 8, 16mm, 35mm or 65mm.</td>
+    <td width="33%" valign="top"><h3>Fast in 4K</h3>About 1 to 3 ms of effect time per 4K frame on an RTX 5070.</td>
+  </tr>
+</table>
 
 ## Before and after
 | Rec.709 | With OpenEmulation |
+|:---:|:---:|
+| <img src="docs/images/garden-before.jpg" width="100%" alt="Woman with flowers in her hair among green leaves, Rec.709"> | <img src="docs/images/garden-after.jpg" width="100%" alt="Woman with flowers in her hair among green leaves, with OpenEmulation"> |
+| <img src="docs/images/stadium-before.jpg" width="100%" alt="Fans waving flags at a night rugby match, Rec.709"> | <img src="docs/images/stadium-after.jpg" width="100%" alt="Fans waving flags at a night rugby match, with OpenEmulation"> |
+| <img src="docs/images/umbrella-before.jpg" width="100%" alt="Woman with a red umbrella in a flower meadow, Rec.709"> | <img src="docs/images/umbrella-after.jpg" width="100%" alt="Woman with a red umbrella in a flower meadow, with OpenEmulation"> |
+| <img src="docs/images/jacket-before.jpg" width="100%" alt="Man in a blue and yellow jacket by a canal, Rec.709"> | <img src="docs/images/jacket-after.jpg" width="100%" alt="Man in a blue and yellow jacket by a canal, with OpenEmulation"> |
+
+<p align="center"><sub>Default settings: Crimson look, 35mm. Click a picture for the 2560x1440 version. <a href="docs/images/CREDITS.md">How these were made, and credits</a>.</sub></p>
+
+## Eight looks
+<p align="center"><img src="docs/images/looks.jpg" alt="The same portrait in eight looks: Cinema, Crimson, Golden, Night Drive, Portrait, Chrome, Faded and Silver"></p>
+
+Start with a look, then shape it:
+
+| Color | Film |
 |---|---|
-| ![Woman with flowers in her hair among green leaves, Rec.709](docs/images/garden-before.jpg) | ![Woman with flowers in her hair among green leaves, with OpenEmulation](docs/images/garden-after.jpg) |
-| ![Fans waving flags at a night rugby match, Rec.709](docs/images/stadium-before.jpg) | ![Fans waving flags at a night rugby match, with OpenEmulation](docs/images/stadium-after.jpg) |
-| ![Woman with a red umbrella in a flower meadow, Rec.709](docs/images/umbrella-before.jpg) | ![Woman with a red umbrella in a flower meadow, with OpenEmulation](docs/images/umbrella-after.jpg) |
-| ![Man in a blue and yellow jacket by a canal, Rec.709](docs/images/jacket-before.jpg) | ![Man in a blue and yellow jacket by a canal, with OpenEmulation](docs/images/jacket-after.jpg) |
+| Exposure, contrast, fade | Halation and bloom |
+| Color depth, primary punch | Grain |
+| Warmth, tint | Film format, from Super 8 to 65mm |
 
-Every "after" uses the plugin's default settings (Crimson look, 35mm). Click a picture for the 2560x1440 version. [How these were made, and credits](docs/images/CREDITS.md).
+## Install
+**Windows, Premiere Pro 2026**
 
-## Why the color looks like film: dye density
+1. [Download OpenEmulation 0.5](https://github.com/adamsaldev/OpenEmulation/releases/download/v0.5/OpenEmulation-0.5-Windows.zip) and unzip it.
+2. Close Premiere.
+3. Copy `OpenEmulation.aex` into `C:\Program Files\Adobe\Common\Plug-ins\7.0\MediaCore` and approve the administrator prompt.
+4. Open Premiere. The effect is under **Effects > Video Effects > OpenEmulation**.
+
+To uninstall, close Premiere and delete that file.
+
+## Use
+> [!IMPORTANT]
+> **Convert log footage first.** Log straight from the camera will look wrong.
+
+1. **Convert your footage first**, for example to Rec.709 with your camera's LUT in Lumetri.
+2. Put OpenEmulation **below** that conversion in Effect Controls.
+3. Set **Input** to the space you converted to. Leave **Output** on Auto.
+4. Pick a **Look**, then adjust.
+
+Inputs are Rec.709, SDR Rec.2020, Display P3, ACEScct and DaVinci Intermediate.
+
+## The science: dye density
 A digital screen makes color by adding light. A film print starts with white light and takes color away, using layers of cyan, magenta and yellow dye. That difference is a big part of the film look, so OpenEmulation models the dyes themselves.
 
 ![Density curves of the three print dyes, and red, green and blue getting deeper and darker as dye is added](docs/images/dye-density.svg)
@@ -28,23 +85,7 @@ A digital screen makes color by adding light. A film print starts with white lig
 
 The dye curves were read by eye from Kodak's published data for its 2383 print film, so they are close, not lab measurements. "Primary punch" is a creative control on top; set it to 0 for the film model without it. The full model, its approximations and its sources are in [SCIENCE.md](SCIENCE.md).
 
-## Install (Windows)
-1. Download `OpenEmulation-0.5-Windows.zip` from Releases and unzip it.
-2. Close Premiere.
-3. Copy `OpenEmulation.aex` into `C:\Program Files\Adobe\Common\Plug-ins\7.0\MediaCore` and approve the administrator prompt.
-4. Open Premiere. The effect is under **Effects > Video Effects > OpenEmulation**.
-
-To uninstall, close Premiere and delete that file.
-
-## Use
-1. **Convert your footage first**, for example to Rec.709 with your camera's LUT in Lumetri.
-2. Put OpenEmulation **below** that conversion in Effect Controls.
-3. Set **Input** to the space you converted to. Leave **Output** on Auto.
-4. Pick a **Look**, then adjust.
-
-Log footage straight from the camera will look wrong. Inputs are Rec.709, SDR Rec.2020, Display P3, ACEScct and DaVinci Intermediate.
-
-## What has been tested
+## Compatibility
 | Setup | Status |
 |---|---|
 | Premiere Pro 2026, Windows 11, NVIDIA (CUDA), Rec.709 | Used on real 4K footage |
@@ -57,13 +98,24 @@ Log footage straight from the camera will look wrong. Inputs are Rec.709, SDR Re
 
 The plugin needs a processor with AVX2. It makes no network connections. It writes a short technical log to `%TEMP%\OpenEmulation.log` with control settings and frame sizes, which helps when reporting a problem.
 
-## Also in the source
+<details>
+<summary><b>Browser version and DaVinci Resolve</b></summary>
+
 - `dist/index.html`: a browser version for photos and video previews. Open it in Chrome, Edge or Firefox. Files stay on your computer. It can save a PNG or a `.cube` LUT (color only, no halation or grain).
 - `dist/OpenEmulation.dctl`: an effect for DaVinci Resolve Studio. **Experimental:** it has not been run inside Resolve yet.
 
 These two can also decode camera log formats directly.
 
-## Developing
+</details>
+
+<details>
+<summary><b>Build it yourself</b></summary>
+
 `node build.mjs` turns `src/engine.c` into the plugin code, the browser app and the Resolve effect. It has no dependencies. Looks are in `src/looks.mjs`. To compile the plugin, see [premiere/README.md](premiere/README.md); you need Adobe's SDKs, which are not included. The film model, its approximations and its sources are in [SCIENCE.md](SCIENCE.md).
 
-Looks other than Cinema are creative variations, not measured film stocks. Not affiliated with or endorsed by Adobe, Kodak, Sony, NVIDIA or Blackmagic Design. Product names belong to their owners.
+</details>
+
+## License
+OpenEmulation is free and open source under the [MIT license](LICENSE). The pictures have [their own licenses](docs/images/CREDITS.md).
+
+<sub>Looks other than Cinema are creative variations, not measured film stocks. Not affiliated with or endorsed by Adobe, Kodak, Sony, NVIDIA or Blackmagic Design. Product names belong to their owners.</sub>
