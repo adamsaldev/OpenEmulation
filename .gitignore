@@ -1,0 +1,5 @@
+premiere/sdk/
+premiere/build/
+release/
+dist/previous/
+*.aex

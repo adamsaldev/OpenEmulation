@@ -1,0 +1,57 @@
+// OpenEmulation for DaVinci Resolve. Free and open source (MIT).
+// Install: Color Management settings > Open LUT Folder, drop this file in, restart Resolve,
+// then add the "DCTL" effect to a node and choose OpenEmulation. Set Footage to what the node receives and Output to what the next node or timeline expects.
+DEFINE_UI_PARAMS(uIn, Footage, DCTLUI_COMBO_BOX, 0, {IN0, IN1, IN2, IN3, IN4, IN5, IN6, IN7, IN8, IN9, IN10, IN11, IN12, IN13, IN14, IN15, IN16, IN17, IN18, IN19, IN20}, {Rec709, Flat or unknown log, Sony SLog3 SGamut3Cine, ARRI LogC3, Panasonic VLog, Apple Log, DaVinci Intermediate, Blackmagic Film Gen5, ACEScct, SDR Rec2020, Display P3, Sony SLog3 SGamut3, ARRI LogC4, Canon Log 2, Canon Log 3, RED Log3G10, Nikon NLog, Fujifilm FLog, Fujifilm FLog2, DJI DLog, Sony SLog3 LC709A style})
+DEFINE_UI_PARAMS(uOut, Output, DCTLUI_COMBO_BOX, 0, {OUT0, OUT1, OUT2, OUT3, OUT4}, {Rec709, SDR Rec2020, Display P3, ACEScct, DaVinci Intermediate})
+DEFINE_UI_PARAMS(uLook, Look, DCTLUI_COMBO_BOX, 1, {/*LOOK_IDS*/}, {/*LOOK_NAMES*/})
+DEFINE_UI_PARAMS(uEv, Exposure, DCTLUI_SLIDER_FLOAT, 0.0, -4.0, 4.0, 0.01)
+DEFINE_UI_PARAMS(uRange, Flat Footage Range, DCTLUI_SLIDER_FLOAT, 1.0, 0.5, 2.5, 0.01)
+DEFINE_UI_PARAMS(uCon, Contrast, DCTLUI_SLIDER_FLOAT, 1.0, 0.5, 1.6, 0.01)
+DEFINE_UI_PARAMS(uDepth, Color Depth, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 2.0, 0.01)
+DEFINE_UI_PARAMS(uPunch, Primary Punch, DCTLUI_SLIDER_FLOAT, 0.7, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(uWarm, Warmth, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(uTint, Tint, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(uFade, Fade, DCTLUI_SLIDER_FLOAT, 0.0, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(uHal, Halation, DCTLUI_SLIDER_FLOAT, 0.2, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(uBloom, Bloom, DCTLUI_SLIDER_FLOAT, 0.0, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(uGrain, Grain, DCTLUI_SLIDER_FLOAT, 0.35, 0.0, 1.5, 0.01)
+DEFINE_UI_PARAMS(uGate, Film Width mm, DCTLUI_SLIDER_FLOAT, 24.9, 5.8, 52.0, 0.1)
+DEFINE_UI_PARAMS(uStr, Look Strength, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 1.0, 0.01)
+
+/*ENGINE*/
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, __TEXTURE__ p_TexR, __TEXTURE__ p_TexG, __TEXTURE__ p_TexB)
+{
+  Look k = getLook(uLook);
+  float um = uGate * 1000.0f / (float)(p_Width);
+  float3 c = make_float3(_tex2D(p_TexR, p_X, p_Y), _tex2D(p_TexG, p_X, p_Y), _tex2D(p_TexB, p_X, p_Y));
+  float3 l = sceneLinear(c, uIn, uEv, uRange);
+  float3 plain = l;
+  l = restore(l, uIn);
+  // frame seed from a few pixels' sensor noise, so grain changes per frame without a frame counter
+  float seed = 0.0f;
+  for (int i = 1; i < 6; i++) seed += _tex2D(p_TexG, p_Width * i / 6, p_Height * (6 - i) / 6) * (977.0f + 131.0f * (float)(i));
+  seed = (seed - _floorf(seed)) * 900.0f;
+  if (uHal > 0.0f || uBloom > 0.0f) {
+    float3 h = make_float3(0.0f, 0.0f, 0.0f), b = make_float3(0.0f, 0.0f, 0.0f);
+    float turn = hash1((float)(p_X), (float)(p_Y), 3.0f);
+    for (int i = 0; i < 64; i++) {
+      float a = 6.2831853f * (turn + 0.61803399f * (float)(i));
+      float q = _sqrtf(-2.0f * _logf(1.0f - ((float)(i) + 0.5f) / 64.0f));
+      float hx = _cosf(a) * q, hy = _sinf(a) * q;
+      for (int p = 0; p < 2; p++) {
+        if (p == 0 ? uHal <= 0.0f : uBloom <= 0.0f) continue;
+        float rad = p == 0 ? 130.0f / um : 0.014f * (float)(p_Width);
+        int sx = (int)(_clampf((float)(p_X) + hx * rad, 0.0f, (float)(p_Width - 1)));
+        int sy = (int)(_clampf((float)(p_Y) + hy * rad, 0.0f, (float)(p_Height - 1)));
+        float3 t = glowSource(sceneLinear(make_float3(_tex2D(p_TexR, sx, sy), _tex2D(p_TexG, sx, sy), _tex2D(p_TexB, sx, sy)), uIn, uEv, uRange));
+        if (p == 0) { h.x += t.x / 64.0f; h.y += t.y / 64.0f; h.z += t.z / 64.0f; }
+        else { b.x += t.x / 64.0f; b.y += t.y / 64.0f; b.z += t.z / 64.0f; }
+      }
+    }
+    l = addGlow(l, h, b, uHal, uBloom);
+  }
+  float cell = _fmaxf(9.0f / um, 1.0f);
+  float3 n = make_float3(0.0f, 0.0f, 0.0f);
+  if (uGrain > 0.0f) n = grainNoise((float)(p_X), (float)(p_Y), cell, seed);
+  return toOutput(film(l, plain, n, cell * um, k, uCon, uDepth, uPunch, uWarm, uTint, uFade, uGrain, uStr), uOut);
+}

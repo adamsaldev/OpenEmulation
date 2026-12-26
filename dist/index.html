@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenEmulation</title>
+<style>
+:root{color-scheme:dark;--bg:#121212;--panel:#1a1a1a;--line:#2c2c2c;--mute:#9a9a9a;--text:#ececec;--hot:#ff5a36}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 348px;overflow:hidden}
+button,select{font:inherit;color:inherit;background:#262626;border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover,select:hover{background:#303030}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#stage{display:flex;flex-direction:column;min-width:0;min-height:0}
+#bar{display:flex;gap:8px;align-items:center;padding:12px 16px}
+#bar h1{font-size:15px;font-weight:600;margin:0 auto 0 0}
+#view{flex:1;min-height:0;position:relative;overflow:hidden;margin:0 16px;display:grid;place-items:center;touch-action:none}
+#view.full{overflow:auto;touch-action:auto;place-items:start}
+#wrap{position:relative;line-height:0}
+#split{position:absolute;top:0;bottom:0;width:2px;background:#fff;margin-left:-1px;cursor:ew-resize}
+#split:before{content:"";position:absolute;inset:0 -18px}
+#split:after{content:"";position:absolute;left:-10px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:#fff;box-shadow:0 1px 6px #0008}
+#foot{display:flex;gap:12px;align-items:center;padding:10px 16px;min-height:56px;color:var(--mute)}
+#foot input,#foot progress{flex:1}progress{height:6px;accent-color:var(--hot)}[inert]{opacity:.45}#view.drop{outline:2px dashed var(--hot);outline-offset:-6px}
+#panel{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#scroll{overflow-y:auto;padding:16px;flex:1}
+h2{font-size:13px;font-weight:600;margin:22px 0 10px}h2:first-child{margin-top:0}
+#looks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.look{padding:0;overflow:hidden;text-align:left;background:#222}
+.look canvas{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#000}
+.look span{display:block;padding:6px 9px 8px;font-weight:600}
+.look small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.look[aria-pressed=true]{border-color:var(--hot);box-shadow:0 0 0 1px var(--hot)}
+.row{display:grid;grid-template-columns:1fr auto;margin:0 0 12px}
+.row output{color:var(--mute);font-variant-numeric:tabular-nums}
+.row input{grid-column:1/-1}
+.pick{display:grid;grid-template-columns:1fr 1.4fr;align-items:center;margin:0 0 12px}
+input[type=range]{appearance:none;width:100%;height:20px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--hot) var(--p,0%),#3a3a3a var(--p,0%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#3a3a3a}input[type=range]::-moz-range-progress{height:4px;background:var(--hot)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:#fff;border:0}
+#save{padding:14px 16px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#save .main{grid-column:1/-1;background:var(--hot);border-color:var(--hot);color:#160500;font-weight:600}#save .main:hover{background:#ff7354}
+summary{cursor:pointer;font-weight:600;font-size:13px;margin:18px 0 12px}
+@media(max-width:820px){body{grid-template-columns:1fr;grid-template-rows:52vh 1fr}#panel{border-left:0;border-top:1px solid var(--line)}#bar{padding:10px 12px}#view{margin:0 12px}#bar h1{font-size:14px}}
+</style></head><body>
+<main id="stage">
+ <div id="bar"><h1>OpenEmulation</h1><button id="cmp" aria-pressed="false">Compare</button><button id="zoom">100%</button><button id="open">Open photo or video</button><input id="file" type="file" accept="image/*,video/*" hidden></div>
+ <div id="view"><div id="wrap"><canvas id="c"></canvas><div id="split" hidden></div></div></div>
+ <div id="foot"><button id="play" hidden>Pause</button><input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Video position" hidden><progress id="prog" max="1" value="0" aria-label="Export progress" hidden></progress><button id="stop" hidden>Cancel</button><span id="msg" role="status">Sample scene. Open or drop your own photo or video. Files stay on your computer.</span></div>
+</main>
+<aside id="panel"><div id="scroll">
+ <h2>Look</h2><div id="looks"></div>
+ <h2>Color</h2><div id="color"></div>
+ <h2>Film</h2><div id="film"></div>
+ <details><summary>Footage and fine tuning</summary><div id="more"></div><button id="auto">Auto levels</button> <button id="reset">Reset all</button></details>
+</div><div id="save"><button class="main" id="vid" hidden>Save video</button><button class="main" id="png">Save image</button><button id="lut" title="Color only. Works in Premiere, Final Cut, CapCut, Resolve and others">Color LUT (.cube)</button><button id="dctl" title="Full effect with halation and grain for DaVinci Resolve Studio">Resolve effect</button></div></aside>
+<script>
+const $=i=>document.getElementById(i),LOOKS=[{"name":"Cinema","note":"Tungsten negative on print stock","slope":0.16,"rg":0.42,"rb":0.3,"gr":0.55,"gb":0.45,"br":0.18,"bg":0.42,"printGamma":3.9,"gammaR":1,"gammaB":1,"aim":0.8,"lightR":0,"lightG":0,"lightB":0,"fade":0,"mono":0,"toneR":1,"toneB":1,"punch":0.8},{"name":"Crimson","note":"Saturated reds and blues","slope":0.16,"rg":0.8,"rb":0.5,"gr":0.58,"gb":0.26,"br":0.34,"bg":0.56,"printGamma":4.3,"gammaR":1.03,"gammaB":1,"aim":0.8,"lightR":0,"lightG":0,"lightB":0,"fade":0,"mono":0,"toneR":1,"toneB":1,"punch":1.3},{"name":"Golden","note":"Warm skin, late sun","slope":0.16,"rg":0.42,"rb":0.3,"gr":0.55,"gb":0.45,"br":0.18,"bg":0.42,"printGamma":3.6,"gammaR":1,"gammaB":1.04,"aim":0.8,"lightR":-0.02,"lightG":0,"lightB":0.035,"fade":0,"mono":0,"toneR":1,"toneB":1,"punch":0.8},{"name":"Night Drive","note":"Teal shadows, hot lights","slope":0.16,"rg":0.6,"rb":0.3,"gr":0.7,"gb":0.45,"br":0.18,"bg":0.42,"printGamma":4.1,"gammaR":1.12,"gammaB":0.96,"aim":0.8,"lightR":0,"lightG":0,"lightB":-0.008,"fade":0,"mono":0,"toneR":1,"toneB":1,"punch":0.8},{"name":"Portrait","note":"Soft and gentle","slope":0.142,"rg":0.32,"rb":0.3,"gr":0.4,"gb":0.3,"br":0.18,"bg":0.3,"printGamma":3.3,"gammaR":1,"gammaB":1,"aim":0.74,"lightR":0,"lightG":0,"lightB":0.01,"fade":0,"mono":0,"toneR":1,"toneB":1,"punch":0.5},{"name":"Chrome","note":"Hard contrast slide film","slope":0.16,"rg":0.7,"rb":0.5,"gr":0.8,"gb":0.7,"br":0.4,"bg":0.65,"printGamma":4.6,"gammaR":1,"gammaB":1,"aim":0.8,"lightR":0,"lightG":0,"lightB":0,"fade":0,"mono":0,"toneR":1,"toneB":1,"punch":1.2},{"name":"Faded","note":"Old print, lifted blacks","slope":0.16,"rg":0.3,"rb":0.3,"gr":0.35,"gb":0.45,"br":0.18,"bg":0.42,"printGamma":3,"gammaR":1,"gammaB":0.92,"aim":0.76,"lightR":-0.015,"lightG":0,"lightB":0.02,"fade":0.7,"mono":0,"toneR":1,"toneB":1,"punch":0.8},{"name":"Silver","note":"Black and white","slope":0.16,"rg":0.42,"rb":0.3,"gr":0.55,"gb":0.45,"br":0.18,"bg":0.42,"printGamma":4.2,"gammaR":1,"gammaB":1,"aim":0.8,"lightR":0,"lightG":0,"lightB":0,"fade":0,"mono":1,"toneR":1.01,"toneB":0.98,"punch":0.8}],KEYS=["slope","rg","rb","gr","gb","br","bg","printGamma","gammaR","gammaB","aim","lightR","lightG","lightB","fade","mono","toneR","toneB","punch"],DCTL="// OpenEmulation for DaVinci Resolve. Free and open source (MIT).\n// Install: Color Management settings > Open LUT Folder, drop this file in, restart Resolve,\n// then add the \"DCTL\" effect to a node and choose OpenEmulation. Set Footage to what the node receives and Output to what the next node or timeline expects.\nDEFINE_UI_PARAMS(uIn, Footage, DCTLUI_COMBO_BOX, 0, {IN0, IN1, IN2, IN3, IN4, IN5, IN6, IN7, IN8, IN9, IN10, IN11, IN12, IN13, IN14, IN15, IN16, IN17, IN18, IN19, IN20}, {Rec709, Flat or unknown log, Sony SLog3 SGamut3Cine, ARRI LogC3, Panasonic VLog, Apple Log, DaVinci Intermediate, Blackmagic Film Gen5, ACEScct, SDR Rec2020, Display P3, Sony SLog3 SGamut3, ARRI LogC4, Canon Log 2, Canon Log 3, RED Log3G10, Nikon NLog, Fujifilm FLog, Fujifilm FLog2, DJI DLog, Sony SLog3 LC709A style})\nDEFINE_UI_PARAMS(uOut, Output, DCTLUI_COMBO_BOX, 0, {OUT0, OUT1, OUT2, OUT3, OUT4}, {Rec709, SDR Rec2020, Display P3, ACEScct, DaVinci Intermediate})\nDEFINE_UI_PARAMS(uLook, Look, DCTLUI_COMBO_BOX, 1, {LOOK0, LOOK1, LOOK2, LOOK3, LOOK4, LOOK5, LOOK6, LOOK7}, {Cinema, Crimson, Golden, Night Drive, Portrait, Chrome, Faded, Silver})\nDEFINE_UI_PARAMS(uEv, Exposure, DCTLUI_SLIDER_FLOAT, 0.0, -4.0, 4.0, 0.01)\nDEFINE_UI_PARAMS(uRange, Flat Footage Range, DCTLUI_SLIDER_FLOAT, 1.0, 0.5, 2.5, 0.01)\nDEFINE_UI_PARAMS(uCon, Contrast, DCTLUI_SLIDER_FLOAT, 1.0, 0.5, 1.6, 0.01)\nDEFINE_UI_PARAMS(uDepth, Color Depth, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 2.0, 0.01)\nDEFINE_UI_PARAMS(uPunch, Primary Punch, DCTLUI_SLIDER_FLOAT, 0.7, 0.0, 1.0, 0.01)\nDEFINE_UI_PARAMS(uWarm, Warmth, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)\nDEFINE_UI_PARAMS(uTint, Tint, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)\nDEFINE_UI_PARAMS(uFade, Fade, DCTLUI_SLIDER_FLOAT, 0.0, 0.0, 1.0, 0.01)\nDEFINE_UI_PARAMS(uHal, Halation, DCTLUI_SLIDER_FLOAT, 0.2, 0.0, 1.0, 0.01)\nDEFINE_UI_PARAMS(uBloom, Bloom, DCTLUI_SLIDER_FLOAT, 0.0, 0.0, 1.0, 0.01)\nDEFINE_UI_PARAMS(uGrain, Grain, DCTLUI_SLIDER_FLOAT, 0.35, 0.0, 1.5, 0.01)\nDEFINE_UI_PARAMS(uGate, Film Width mm, DCTLUI_SLIDER_FLOAT, 24.9, 5.8, 52.0, 0.1)\nDEFINE_UI_PARAMS(uStr, Look Strength, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 1.0, 0.01)\n\ntypedef struct Look { float slope; float rg; float rb; float gr; float gb; float br; float bg; float printGamma; float gammaR; float gammaB; float aim; float lightR; float lightG; float lightB; float fade; float mono; float toneR; float toneB; float punch; } Look;\n#define PRINT_DMAX 4.05f\n#define EXPO_00 0.94175028f\n#define EXPO_01 0.058146394f\n#define EXPO_02 0.00010332718f\n#define EXPO_10 0.038062368f\n#define EXPO_11 0.91600350f\n#define EXPO_12 0.045934128f\n#define EXPO_20 0.0000025146475f\n#define EXPO_21 0.075970405f\n#define EXPO_22 0.92402708f\n__CONSTANT__ float DYE_C[16] = {0.26821364f, 0.18874293f, 0.099338385f, 0.059603031f, 0.039735354f, 0.039735354f, 0.049669193f, 0.099338385f, 0.23841213f, 0.42715506f, 0.65563334f, 0.87417779f, 1.0331192f, 1.0927222f, 1.0231854f, 0.84437628f};\n__CONSTANT__ float DYE_M[16] = {0.070183797f, 0.070183797f, 0.080210054f, 0.12031508f, 0.22057765f, 0.48126032f, 0.76199551f, 0.88231059f, 0.82215305f, 0.52136535f, 0.24063016f, 0.10026257f, 0.045118155f, 0.030078770f, 0.020052513f, 0.015039385f};\n__CONSTANT__ float DYE_Y[16] = {0.35075116f, 0.72342426f, 0.88783886f, 0.84399497f, 0.65765842f, 0.36171213f, 0.16441460f, 0.076726815f, 0.043843894f, 0.021921947f, 0.016441460f, 0.010960974f, 0.010960974f, 0.0087687789f, 0.0065765842f, 0.0054804868f};\n__CONSTANT__ float VIEW_R[16] = {0.00079380040f, 0.021232518f, 0.052257279f, -0.0018000306f, -0.062772498f, -0.12816052f, -0.17541825f, -0.10846807f, 0.079704750f, 0.29201955f, 0.40886921f, 0.35703282f, 0.18743173f, 0.062430897f, 0.013278754f, 0.0015680622f};\n__CONSTANT__ float VIEW_G[16] = {-0.00099093785f, -0.017626007f, -0.047877048f, -0.022058744f, 0.043397883f, 0.12962787f, 0.25135637f, 0.30111041f, 0.24253892f, 0.13563845f, 0.028545767f, -0.021055654f, -0.017821360f, -0.0050640427f, -0.000074827611f, 0.00035294396f};\n__CONSTANT__ float VIEW_B[16] = {0.010033968f, 0.12199244f, 0.36370523f, 0.39137513f, 0.18127889f, 0.045178971f, -0.0098273579f, -0.030821207f, -0.030929070f, -0.022687205f, -0.011923872f, -0.0047321878f, -0.0016476110f, -0.00065663480f, -0.00026360289f, -0.000075865707f};\n__DEVICE__ float3 gamut709(float r, float g, float b, int s) {\n  if (s == 1) return make_float3(1.4102093f * r + -0.35462449f * g + -0.055584859f * b, -0.083835722f * r + 1.2117018f * g + -0.12786612f * b, -0.018148725f * r + -0.11546843f * g + 1.1336172f * b);\n  if (s == 2) return make_float3(1.6269474f * r + -0.54013854f * g + -0.086808871f * b, -0.17851553f * r + 1.4179409f * g + -0.23942540f * b, -0.044436115f * r + -0.19591997f * g + 1.2403561f * b);\n  if (s == 3) return make_float3(1.6175234f * r + -0.53728662f * g + -0.080236814f * b, -0.070572741f * r + 1.3346131f * g + -0.26404032f * b, -0.021101728f * r + -0.22695388f * g + 1.2480556f * b);\n  if (s == 4) return make_float3(1.8065759f * r + -0.69569727f * g + -0.11087861f * b, -0.17009034f * r + 1.3059552f * g + -0.13586487f * b, -0.025205784f * r + -0.15446833f * g + 1.1796741f * b);\n  if (s == 5) return make_float3(1.6604910f * r + -0.58764114f * g + -0.072849863f * b, -0.12455047f * r + 1.1328999f * g + -0.0083494226f * b, -0.018150763f * r + -0.10057890f * g + 1.1187297f * b);\n  if (s == 6) return make_float3(1.8986149f * r + -0.79217618f * g + -0.10643872f * b, -0.16894879f * r + 1.4889758f * g + -0.32002697f * b, -0.12153916f * r + -0.31567585f * g + 1.4372150f * b);\n  if (s == 7) return make_float3(1.5684452f * r + -0.52271646f * g + -0.045728701f * b, -0.086360894f * r + 1.3449761f * g + -0.25861523f * b, -0.052042548f * r + -0.24914678f * g + 1.3011893f * b);\n  if (s == 8) return make_float3(1.7050510f * r + -0.62179212f * g + -0.083258872f * b, -0.13025642f * r + 1.1408047f * g + -0.010548319f * b, -0.024003357f * r + -0.12896898f * g + 1.1529723f * b);\n  if (s == 9) return make_float3(1.6604910f * r + -0.58764114f * g + -0.072849863f * b, -0.12455047f * r + 1.1328999f * g + -0.0083494226f * b, -0.018150763f * r + -0.10057890f * g + 1.1187297f * b);\n  if (s == 10) return make_float3(1.2249402f * r + -0.22494018f * g + -1.1102230e-16f * b, -0.042056955f * r + 1.0420570f * g + 2.0816682e-17f * b, -0.019637555f * r + -0.078636046f * g + 1.0982736f * b);\n  if (s == 11) return make_float3(1.8779151f * r + -0.79416876f * g + -0.083746367f * b, -0.17680698f * r + 1.3509996f * g + -0.17419264f * b, -0.026201126f * r + -0.14842226f * g + 1.1746234f * b);\n  if (s == 12) return make_float3(1.8931234f * r + -0.78088150f * g + -0.11224194f * b, -0.20570036f * r + 1.3402575f * g + -0.13455713f * b, -0.012705743f * r + -0.15218488f * g + 1.1648906f * b);\n  if (s == 13) return make_float3(1.9238613f * r + -0.79876066f * g + -0.12510063f * b, -0.20431085f * r + 1.4958985f * g + -0.29158766f * b, -0.023685021f * r + -0.42012701f * g + 1.4438120f * b);\n  if (s == 14) return make_float3(1.9238613f * r + -0.79876066f * g + -0.12510063f * b, -0.20431085f * r + 1.4958985f * g + -0.29158766f * b, -0.023685021f * r + -0.42012701f * g + 1.4438120f * b);\n  if (s == 15) return make_float3(1.9819760f * r + -0.90043184f * g + -0.081544181f * b, -0.17814318f * r + 1.5004684f * g + -0.32232518f * b, -0.10179597f * r + -0.53526346f * g + 1.6370594f * b);\n  if (s == 16) return make_float3(1.6604910f * r + -0.58764114f * g + -0.072849863f * b, -0.12455047f * r + 1.1328999f * g + -0.0083494226f * b, -0.018150763f * r + -0.10057890f * g + 1.1187297f * b);\n  if (s == 17) return make_float3(1.6604910f * r + -0.58764114f * g + -0.072849863f * b, -0.12455047f * r + 1.1328999f * g + -0.0083494226f * b, -0.018150763f * r + -0.10057890f * g + 1.1187297f * b);\n  if (s == 18) return make_float3(1.6604910f * r + -0.58764114f * g + -0.072849863f * b, -0.12455047f * r + 1.1328999f * g + -0.0083494226f * b, -0.018150763f * r + -0.10057890f * g + 1.1187297f * b);\n  if (s == 19) return make_float3(1.6747231f * r + -0.57978896f * g + -0.094934121f * b, -0.098087734f * r + 1.3339837f * g + -0.23589597f * b, -0.040967144f * r + -0.24298376f * g + 1.2839509f * b);\n  if (s == 20) return make_float3(1.0370880f * r + -0.016508000f * g + -0.020580000f * b, -0.13312800f * r + 1.1782180f * g + -0.045090000f * b, -0.044998000f * r + 0.071473000f * g + 0.97352500f * b);\n  return make_float3(r, g, b);\n}\n__DEVICE__ float3 gamutOut(float r, float g, float b, int s) {\n  if (s == 1) return make_float3(0.62740390f * r + 0.32928304f * g + 0.043313066f * b, 0.069097289f * r + 0.91954040f * g + 0.011362316f * b, 0.016391439f * r + 0.088013308f * g + 0.89559525f * b);\n  if (s == 2) return make_float3(0.82246197f * r + 0.17753803f * g + 7.9775995e-17f * b, 0.033194199f * r + 0.96680580f * g + -1.4969305e-17f * b, 0.017082631f * r + 0.072397441f * g + 0.91051993f * b);\n  if (s == 3) return make_float3(0.61309740f * r + 0.33952315f * g + 0.047379451f * b, 0.070193722f * r + 0.91635388f * g + 0.013452398f * b, 0.020615593f * r + 0.10956977f * g + 0.86981463f * b);\n  if (s == 4) return make_float3(0.56276746f * r + 0.32351659f * g + 0.11371596f * b, 0.077754635f * r + 0.74957735f * g + 0.17266802f * b, 0.064669200f * r + 0.19199869f * g + 0.74333211f * b);\n  return make_float3(r, g, b);\n}\n// OpenEmulation film engine. Shared source: build.mjs turns this into GLSL (app) and DCTL (Resolve).\n// Written from published film data and physics. See SCIENCE.md for sources.\n\n__DEVICE__ float sig(float x) { return 1.0f / (1.0f + _expf(-_clampf(x, -40.0f, 40.0f))); }\n__DEVICE__ float softplus(float x) { return x > 20.0f ? x : _logf(1.0f + _expf(_fmaxf(x, -40.0f))); }\n\n// ---- 1. Camera encodings to linear light (18% grey = 0.18) ----\n__DEVICE__ float tenTo(float x) { return _exp2f(x * 3.32192809f); }\n__DEVICE__ float decode1b(float x, int s) {\n  if (s == 12) return x >= 0.0f ? (_exp2f(14.0f * (x - 0.0928641251f) / 0.9071358749f + 6.0f) - 64.0f) / 2231.8263091f\n                      : x * 0.1135972086f - 0.0180569961f;                           // ARRI LogC4\n  // Canon Log 2 and 3 are recorded full range: v1.2 constants, code value / 1023 (0% black is code 95 and 128)\n  if (s == 13) return x < 0.092864125f ? -(tenTo((0.092864125f - x) / 0.24136077f) - 1.0f) * 0.9f / 87.09937546f\n                      : (tenTo((x - 0.092864125f) / 0.24136077f) - 1.0f) * 0.9f / 87.09937546f; // Canon Log 2\n  if (s == 14) {                                                                     // Canon Log 3\n    if (x < 0.097465473f) return -(tenTo((0.12783901f - x) / 0.36726845f) - 1.0f) * 0.9f / 14.98325f;\n    if (x <= 0.15277891f) return (x - 0.12512219f) * 0.9f / 1.9754798f;\n    return (tenTo((x - 0.12240537f) / 0.36726845f) - 1.0f) * 0.9f / 14.98325f;\n  }\n  if (s == 15) return x < 0.0f ? x / 15.1927f - 0.01f : (tenTo(x / 0.224282f) - 1.0f) / 155.975327f - 0.01f; // RED Log3G10\n  if (s == 16) {                                                                     // Nikon N-Log\n    float t = x * 1023.0f / 650.0f;\n    return x < 452.0f / 1023.0f ? t * t * t - 0.0075f : _expf((x * 1023.0f - 619.0f) / 150.0f);\n  }\n  if (s == 17) return x < 0.100537775f ? (x - 0.092864f) / 8.735631f : (tenTo((x - 0.790453f) / 0.344676f) - 0.009468f) / 0.555556f; // F-Log\n  if (s == 18) return x < 0.100686685f ? (x - 0.092864f) / 8.799461f : (tenTo((x - 0.384316f) / 0.245281f) - 0.064829f) / 5.555556f; // F-Log2\n  return x <= 0.14f ? (x - 0.0929f) / 6.025f : (tenTo(3.89616f * x - 2.27752f) - 0.0108f) / 0.9892f; // DJI D-Log\n}\n__DEVICE__ float decode1(float x, int s) {\n  if (s == 0 || s == 9 || s == 10) return _powf(_fmaxf(x, 0.0f), 2.2f);                         // Rec.709, SDR Rec.2020, Display P3\n  if (s == 1) return 0.18f * _exp2f((x - 0.42f) * 9.0f);                             // unknown flat / log\n  if (s == 2 || s == 11 || s == 20) return x >= 171.2102946929f / 1023.0f ? _powf(10.0f, (x * 1023.0f - 420.0f) / 261.5f) * 0.19f - 0.01f\n                     : (x * 1023.0f - 95.0f) * 0.01125f / (171.2102946929f - 95.0f); // S-Log3\n  if (s == 3) return x > 5.367655f * 0.010591f + 0.092809f ? (_powf(10.0f, (x - 0.385537f) / 0.247190f) - 0.052272f) / 5.555556f\n                     : (x - 0.092809f) / 5.367655f;                                  // LogC3 EI800\n  if (s == 4) return x < 0.181f ? (x - 0.125f) / 5.6f : _powf(10.0f, (x - 0.598206f) / 0.241514f) - 0.00873f; // V-Log\n  if (s == 5) {                                                                      // Apple Log\n    float pt = 47.28711236f * (0.01f + 0.05641088f) * (0.01f + 0.05641088f);\n    if (x >= pt) return _exp2f((x - 0.69336945f) / 0.08550479f) - 0.00964052f;\n    return _sqrtf(_fmaxf(x, 0.0f) / 47.28711236f) - 0.05641088f;\n  }\n  if (s == 6) return x > 0.02740668f ? _exp2f(x / 0.07329248f - 7.0f) - 0.0075f : x / 10.44426855f; // DaVinci Intermediate\n  if (s == 8) return x > 0.155251142f ? _exp2f(x * 17.52f - 9.72f) : (x - 0.0729055342f) / 10.5402377417f; // ACEScct\n  if (s > 11) return decode1b(x, s);\n  return x > 0.13388378f ? _expf((x - 0.5300133392f) / 0.0869287606f) - 0.0054940724f\n                     : (x - 0.0924657534f) / 8.2836059324f;                          // Blackmagic Film Gen 5\n}\n\n__DEVICE__ float compress1(float c, float mx, float t) {\n  float d = (mx - c) / mx;\n  if (d < t) return c;\n  float x = (d - t) / (1.0f - t);\n  return mx * (1.0f - (t + (1.0f - t) * x / (1.0f + x)));\n}\n\n// S-Log3 converted with the contrast and colour style of Sony's LC-709 Type A monitoring LUT, instead of plainly.\n// Our own approximation, fitted to how that LUT behaves (colour mix, one tone curve, colour mix); no LUT data is included.\n__DEVICE__ float bend(float x, float at, float k) { return softplus((x - at) * k) / k; }\n__DEVICE__ float lc709Curve(float v) {\n  float x = v >= 0.01125f ? (420.0f + _log2f((v + 0.01f) / 0.19f) * 78.7193440f) / 1023.0f\n                          : (v * 6774.2484127f + 95.0f) / 1023.0f;\n  float d = 0.000143f + 2.379838f * (bend(x, 0.265586f, 9.771412f) - bend(x, 0.737038f, 14.135864f))\n          + 0.760660f * bend(x, 0.320932f, 36.268619f) - 1.099418f * bend(x, 0.370909f, 18.329036f);\n  return _powf(_clampf(d, 0.0f, 1.0f), 2.2f);\n}\n__DEVICE__ float3 lc709Style(float3 m) {\n  float r = lc709Curve(m.x), g = lc709Curve(m.y), b = lc709Curve(m.z);\n  return make_float3(_clampf(1.287414f * r - 0.210338f * g - 0.077076f * b, 0.0f, 1.0f),\n                     _clampf(0.046425f * r + 1.116252f * g - 0.162677f * b, 0.0f, 1.0f),\n                     _clampf(0.036974f * r - 0.051697f * g + 1.014723f * b, 0.0f, 1.0f));\n}\n\n// Decode, convert gamut to Rec.709, fold out-of-gamut colour back in, then normalise exposure.\n__DEVICE__ float3 sceneLinear(float3 c, int s, float ev, float range) {\n  float r = decode1(c.x, s), g = decode1(c.y, s), b = decode1(c.z, s);\n  float3 m = gamut709(r, g, b, s);\n  if (s == 20) m = lc709Style(m);\n  float mx = _fmaxf(m.x, _fmaxf(m.y, m.z));\n  if (mx < 0.00002f) return make_float3(0.00002f, 0.00002f, 0.00002f);\n  r = compress1(m.x, mx, 0.8f); g = compress1(m.y, mx, 0.8f); b = compress1(m.z, mx, 0.8f);\n  // range expands flat footage around mid grey, equally for all channels in log space\n  r = 0.18f * _exp2f(_clampf((_log2f(_fmaxf(r, 0.00002f) / 0.18f) + ev) * range, -12.0f, 8.0f));\n  g = 0.18f * _exp2f(_clampf((_log2f(_fmaxf(g, 0.00002f) / 0.18f) + ev) * range, -12.0f, 8.0f));\n  b = 0.18f * _exp2f(_clampf((_log2f(_fmaxf(b, 0.00002f) / 0.18f) + ev) * range, -12.0f, 8.0f));\n  return make_float3(r, g, b);\n}\n\n// Clipped highlights carry less light than the real scene did. Restore some so halation has fuel.\n__DEVICE__ float3 glowSource(float3 l) {\n  float y = _fmaxf(l.x, _fmaxf(l.y, l.z));\n  float k = _clampf((y - 0.55f) / 0.9f, 0.0f, 1.0f);\n  k = 1.0f + 3.0f * k * k;\n  return make_float3(l.x * k, l.y * k, l.z * k);\n}\n\n// Rec.709 footage already had its highlights squeezed to fit a screen. Unsqueeze them so white sits\n// about 4 stops over mid grey, where a negative expects it. Log footage passes through untouched.\n__DEVICE__ float3 restore(float3 l, int s) {\n  if (s != 0 && s != 9 && s != 10 && s != 20) return l;\n  float y = _clampf(_fmaxf(l.x, _fmaxf(l.y, l.z)), 0.0f, 1.0f);\n  float k = 1.0f + 2.0f * y * y;\n  return make_float3(l.x * k, l.y * k, l.z * k);\n}\n\n// ---- 2. Halation and bloom: light scattered back through the emulsion ----\n__DEVICE__ float3 addGlow(float3 l, float3 hal, float3 blm, float halation, float bloom) {\n  float b = 0.22f * bloom;\n  float r = l.x + (blm.x - l.x) * b, g = l.y + (blm.y - l.y) * b, z = l.z + (blm.z - l.z) * b;\n  // red layer sits deepest, next to the base, so it catches most of the reflection (30 : 3 : 1)\n  r += hal.x * 0.150f * halation;\n  g += hal.y * 0.015f * halation;\n  z += hal.z * 0.005f * halation;\n  return make_float3(_fmaxf(r, 0.00002f), _fmaxf(g, 0.00002f), _fmaxf(z, 0.00002f));\n}\n\n// ---- 3. Negative characteristic curve: density above base, x in stops from mid grey ----\n__DEVICE__ float negCurve(float x, float slope) {\n  return slope * (softplus(x + 4.85f) - 1.7f * softplus((x - 8.0f) / 1.7f));\n}\n\n// ---- 4. Print characteristic curve, anchored so mid grey lands on the aim density ----\n__DEVICE__ float printCurve(float x, float k, float aim) {\n  float x0 = -_logf(PRINT_DMAX / aim - 1.0f);\n  return PRINT_DMAX * sig(x0 + k * x);\n}\n\n// ---- 5. Grain: unit-variance noise, one value per colour layer ----\n__DEVICE__ float hash1(float x, float y, float z) {\n  float a = x * 0.1031f, b = y * 0.1030f, c = z * 0.0973f;\n  a -= _floorf(a); b -= _floorf(b); c -= _floorf(c);\n  float d = a * (b + 33.33f) + b * (c + 33.33f) + c * (a + 33.33f);\n  a += d; b += d; c += d;\n  a = (a + b) * c;\n  return a - _floorf(a);\n}\n__DEVICE__ float3 grainNoise(float px, float py, float cell, float seed) {\n  float x = px / cell, y = py / cell;\n  float ix = _floorf(x), iy = _floorf(y);\n  float r = 0.0f, g = 0.0f, b = 0.0f, w2 = 0.0f;\n  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {\n    float cx = ix + (float)(i), cy = iy + (float)(j);\n    float dx = x - cx - 0.5f, dy = y - cy - 0.5f;\n    float w = _expf(-(dx * dx + dy * dy) * 2.2f);\n    r += w * (hash1(cx, cy, seed) - 0.5f);\n    g += w * (hash1(cx, cy, seed + 17.0f) - 0.5f);\n    b += w * (hash1(cx, cy, seed + 41.0f) - 0.5f);\n    w2 += w * w;\n  }\n  float n = 3.4641f / _sqrtf(w2);\n  return make_float3(r * n, g * n, b * n);\n}\n// Binomial grain statistics: strongest where a layer is part developed. Selwyn: sigma falls with sample size.\n__DEVICE__ float grainSigma(float dens, float sigma48, float cellUm) {\n  float p = _clampf(dens / 2.0f, 0.02f, 0.98f);\n  return sigma48 * 42.54f / cellUm * 2.0f * _sqrtf(p * (1.0f - p));\n}\n\n// Primary lean. Real dyes overlap, so pure hues drift (blue to cyan, red to orange). Pull the middle layer\n// towards the weakest one: no effect on greys, pure primaries or pure secondaries, strongest in between.\n// Orange hues (skin) get a gentler pull so faces stay natural. Values are in stops.\n__DEVICE__ float3 primaryLean(float r, float g, float b, float amt) {\n  float mx = _fmaxf(r, _fmaxf(g, b)), mn = _fminf(r, _fminf(g, b));\n  float c = mx - mn;\n  if (c < 0.0001f) return make_float3(r, g, b);\n  float md = r + g + b - mx - mn;\n  float t = (md - mn) / c;\n  float w = amt * c * c / (c * c + 2.5f);  // pale colours (sky, white shirts) barely move\n  if (g >= mx) w *= 0.25f;                 // film greens stay olive, not neon\n  if (r >= g && g >= b) {\n    float s = _clampf((t - 0.12f) / 0.2f, 0.0f, 1.0f);\n    float back = _clampf((t - 0.7f) / 0.3f, 0.0f, 1.0f);\n    w *= 1.0f - 0.75f * s * s * (3.0f - 2.0f * s) * (1.0f - back);\n  }\n  float pull = 1.0f - w * (1.0f - t);\n  return make_float3(mn + (r - mn) * (r >= mx ? 1.0f : pull), mn + (g - mn) * (g >= mx ? 1.0f : pull), mn + (b - mn) * (b >= mx ? 1.0f : pull));\n}\n\n// ---- The film itself ----\n__DEVICE__ float3 film(float3 l, float3 plain, float3 noise, float cellUm, Look k, float contrast, float depth, float punch, float warmth, float tint, float fade, float grain, float strength) {\n  // light reaching each emulsion layer (5219 spectral sensitivities, balanced to neutral)\n  float hr = _log2f(_fmaxf(l.x * EXPO_00 + l.y * EXPO_01 + l.z * EXPO_02, 0.00001f) / 0.18f);\n  float hg = _log2f(_fmaxf(l.x * EXPO_10 + l.y * EXPO_11 + l.z * EXPO_12, 0.00001f) / 0.18f);\n  float hb = _log2f(_fmaxf(l.x * EXPO_20 + l.y * EXPO_21 + l.z * EXPO_22, 0.00001f) / 0.18f);\n  if (k.mono > 0.5f) { float y = 0.30f * hr + 0.52f * hg + 0.18f * hb; hr = y; hg = y; hb = y; }\n\n  // DIR couplers: a developing layer releases inhibitor that holds back its neighbours.\n  // Written as a difference, so greys are untouched and only colour separation grows.\n  float s = k.slope;\n  float dr = negCurve(hr, s), dg = negCurve(hg, s), db = negCurve(hb, s);\n  float q = depth * 3.3219f;\n  float er = hr - q * (k.gr * (dg - dr) + k.br * (db - dr));\n  float eg = hg - q * (k.rg * (dr - dg) + k.bg * (db - dg));\n  float eb = hb - q * (k.rb * (dr - db) + k.gb * (dg - db));\n  float3 e = primaryLean(er, eg, eb, _clampf(punch * k.punch, 0.0f, 1.0f));\n  er = e.x; eg = e.y; eb = e.z;\n  dr = negCurve(er, s); dg = negCurve(eg, s); db = negCurve(eb, s);\n\n  if (grain > 0.0f) {\n    float mono = (noise.x + noise.y + noise.z) * 0.57735f;\n    float3 n = k.mono > 0.5f ? make_float3(mono, mono, mono) : noise;\n    dr += n.x * grainSigma(dr, 0.0075f, cellUm) * grain;\n    dg += n.y * grainSigma(dg, 0.0080f, cellUm) * grain;\n    db += n.z * grainSigma(db, 0.0130f, cellUm) * grain;\n  }\n\n  // Print: more negative density means less light on the print stock. Colour head shifts printer lights.\n  float mid = negCurve(0.0f, s);\n  float g = k.printGamma * contrast;\n  float cr = printCurve(mid - dr - 0.060f * warmth - 0.03f * tint + k.lightR, g * k.gammaR, k.aim);\n  float cg = printCurve(mid - dg + 0.045f * tint + k.lightG, g, k.aim);\n  float cb = printCurve(mid - db + 0.075f * warmth - 0.03f * tint + k.lightB, g * k.gammaB, k.aim);\n\n  // Shine light through the three print dyes, one wavelength band at a time (Beer-Lambert)\n  float r = 0.0f, gg = 0.0f, b = 0.0f;\n  for (int i = 0; i < 16; i++) {\n    float t = _powf(10.0f, -(cr * DYE_C[i] + cg * DYE_M[i] + cb * DYE_Y[i]));\n    r += t * VIEW_R[i]; gg += t * VIEW_G[i]; b += t * VIEW_B[i];\n  }\n  // Print dyes reach colours a screen cannot show. Roll off softly instead of clipping, to keep texture.\n  float top = _fmaxf(0.00001f, _fmaxf(r, _fmaxf(gg, b)));\n  r = compress1(r, top, 0.97f); gg = compress1(gg, top, 0.97f); b = compress1(b, top, 0.97f);\n  if (k.mono > 0.5f) { float y = 0.2126f * r + 0.7152f * gg + 0.0722f * b; r = y * k.toneR; gg = y; b = y * k.toneB; }\n  float f = 0.06f * (fade + k.fade);\n  r = f * 1.05f + (1.0f - f * 1.05f) * _clampf(r, 0.0f, 1.0f);\n  gg = f + (1.0f - f) * _clampf(gg, 0.0f, 1.0f);\n  b = f * 0.95f + (1.0f - f * 0.95f) * _clampf(b, 0.0f, 1.0f);\n  // strength blends towards the plain, ungraded picture\n  float a = 1.0f / 2.2f;\n  r = _powf(r, a); gg = _powf(gg, a); b = _powf(b, a);\n  float pr = _powf(_clampf(plain.x, 0.0f, 1.0f), a), pg = _powf(_clampf(plain.y, 0.0f, 1.0f), a), pb = _powf(_clampf(plain.z, 0.0f, 1.0f), a);\n  return make_float3(pr + (r - pr) * strength, pg + (gg - pg) * strength, pb + (b - pb) * strength);\n}\n\n// ---- Output colour space ----\n// film() ends as a finished Rec.709 picture. Display spaces just re-express it. Log working spaces will be\n// tone mapped again later by the host, so highlights are first opened up with the same curve restore() uses.\n__DEVICE__ float encode1(float x, int o) {\n  if (o < 3) return _powf(_fmaxf(x, 0.0f), 1.0f / 2.2f);\n  if (o == 3) return x > 0.0078125f ? (_log2f(x) + 9.72f) / 17.52f : 10.5402377417f * x + 0.0729055342f;       // ACEScct\n  return x > 0.00262409f ? (_log2f(x + 0.0075f) + 7.0f) * 0.07329248f : x * 10.44426855f;                      // DaVinci Intermediate\n}\n__DEVICE__ float3 toOutput(float3 c, int o) {\n  if (o == 0) return c;\n  float3 l = make_float3(_powf(_fmaxf(c.x, 0.0f), 2.2f), _powf(_fmaxf(c.y, 0.0f), 2.2f), _powf(_fmaxf(c.z, 0.0f), 2.2f));\n  if (o >= 3) l = restore(l, 0);\n  float3 m = gamutOut(l.x, l.y, l.z, o);\n  return make_float3(encode1(m.x, o), encode1(m.y, o), encode1(m.z, o));\n}\n__DEVICE__ Look getLook(int i) {\n  Look k;\n  if (i == 0) { k.slope = 0.16000000f; k.rg = 0.42000000f; k.rb = 0.30000000f; k.gr = 0.55000000f; k.gb = 0.45000000f; k.br = 0.18000000f; k.bg = 0.42000000f; k.printGamma = 3.9000000f; k.gammaR = 1.0000000f; k.gammaB = 1.0000000f; k.aim = 0.80000000f; k.lightR = 0.0000000f; k.lightG = 0.0000000f; k.lightB = 0.0000000f; k.fade = 0.0000000f; k.mono = 0.0000000f; k.toneR = 1.0000000f; k.toneB = 1.0000000f; k.punch = 0.80000000f; }\n  else if (i == 1) { k.slope = 0.16000000f; k.rg = 0.80000000f; k.rb = 0.50000000f; k.gr = 0.58000000f; k.gb = 0.26000000f; k.br = 0.34000000f; k.bg = 0.56000000f; k.printGamma = 4.3000000f; k.gammaR = 1.0300000f; k.gammaB = 1.0000000f; k.aim = 0.80000000f; k.lightR = 0.0000000f; k.lightG = 0.0000000f; k.lightB = 0.0000000f; k.fade = 0.0000000f; k.mono = 0.0000000f; k.toneR = 1.0000000f; k.toneB = 1.0000000f; k.punch = 1.3000000f; }\n  else if (i == 2) { k.slope = 0.16000000f; k.rg = 0.42000000f; k.rb = 0.30000000f; k.gr = 0.55000000f; k.gb = 0.45000000f; k.br = 0.18000000f; k.bg = 0.42000000f; k.printGamma = 3.6000000f; k.gammaR = 1.0000000f; k.gammaB = 1.0400000f; k.aim = 0.80000000f; k.lightR = -0.020000000f; k.lightG = 0.0000000f; k.lightB = 0.035000000f; k.fade = 0.0000000f; k.mono = 0.0000000f; k.toneR = 1.0000000f; k.toneB = 1.0000000f; k.punch = 0.80000000f; }\n  else if (i == 3) { k.slope = 0.16000000f; k.rg = 0.60000000f; k.rb = 0.30000000f; k.gr = 0.70000000f; k.gb = 0.45000000f; k.br = 0.18000000f; k.bg = 0.42000000f; k.printGamma = 4.1000000f; k.gammaR = 1.1200000f; k.gammaB = 0.96000000f; k.aim = 0.80000000f; k.lightR = 0.0000000f; k.lightG = 0.0000000f; k.lightB = -0.0080000000f; k.fade = 0.0000000f; k.mono = 0.0000000f; k.toneR = 1.0000000f; k.toneB = 1.0000000f; k.punch = 0.80000000f; }\n  else if (i == 4) { k.slope = 0.14200000f; k.rg = 0.32000000f; k.rb = 0.30000000f; k.gr = 0.40000000f; k.gb = 0.30000000f; k.br = 0.18000000f; k.bg = 0.30000000f; k.printGamma = 3.3000000f; k.gammaR = 1.0000000f; k.gammaB = 1.0000000f; k.aim = 0.74000000f; k.lightR = 0.0000000f; k.lightG = 0.0000000f; k.lightB = 0.010000000f; k.fade = 0.0000000f; k.mono = 0.0000000f; k.toneR = 1.0000000f; k.toneB = 1.0000000f; k.punch = 0.50000000f; }\n  else if (i == 5) { k.slope = 0.16000000f; k.rg = 0.70000000f; k.rb = 0.50000000f; k.gr = 0.80000000f; k.gb = 0.70000000f; k.br = 0.40000000f; k.bg = 0.65000000f; k.printGamma = 4.6000000f; k.gammaR = 1.0000000f; k.gammaB = 1.0000000f; k.aim = 0.80000000f; k.lightR = 0.0000000f; k.lightG = 0.0000000f; k.lightB = 0.0000000f; k.fade = 0.0000000f; k.mono = 0.0000000f; k.toneR = 1.0000000f; k.toneB = 1.0000000f; k.punch = 1.2000000f; }\n  else if (i == 6) { k.slope = 0.16000000f; k.rg = 0.30000000f; k.rb = 0.30000000f; k.gr = 0.35000000f; k.gb = 0.45000000f; k.br = 0.18000000f; k.bg = 0.42000000f; k.printGamma = 3.0000000f; k.gammaR = 1.0000000f; k.gammaB = 0.92000000f; k.aim = 0.76000000f; k.lightR = -0.015000000f; k.lightG = 0.0000000f; k.lightB = 0.020000000f; k.fade = 0.70000000f; k.mono = 0.0000000f; k.toneR = 1.0000000f; k.toneB = 1.0000000f; k.punch = 0.80000000f; }\n  else { k.slope = 0.16000000f; k.rg = 0.42000000f; k.rb = 0.30000000f; k.gr = 0.55000000f; k.gb = 0.45000000f; k.br = 0.18000000f; k.bg = 0.42000000f; k.printGamma = 4.2000000f; k.gammaR = 1.0000000f; k.gammaB = 1.0000000f; k.aim = 0.80000000f; k.lightR = 0.0000000f; k.lightG = 0.0000000f; k.lightB = 0.0000000f; k.fade = 0.0000000f; k.mono = 1.0000000f; k.toneR = 1.0100000f; k.toneB = 0.98000000f; k.punch = 0.80000000f; }\n  return k;\n}\n\n__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, __TEXTURE__ p_TexR, __TEXTURE__ p_TexG, __TEXTURE__ p_TexB)\n{\n  Look k = getLook(uLook);\n  float um = uGate * 1000.0f / (float)(p_Width);\n  float3 c = make_float3(_tex2D(p_TexR, p_X, p_Y), _tex2D(p_TexG, p_X, p_Y), _tex2D(p_TexB, p_X, p_Y));\n  float3 l = sceneLinear(c, uIn, uEv, uRange);\n  float3 plain = l;\n  l = restore(l, uIn);\n  // frame seed from a few pixels' sensor noise, so grain changes per frame without a frame counter\n  float seed = 0.0f;\n  for (int i = 1; i < 6; i++) seed += _tex2D(p_TexG, p_Width * i / 6, p_Height * (6 - i) / 6) * (977.0f + 131.0f * (float)(i));\n  seed = (seed - _floorf(seed)) * 900.0f;\n  if (uHal > 0.0f || uBloom > 0.0f) {\n    float3 h = make_float3(0.0f, 0.0f, 0.0f), b = make_float3(0.0f, 0.0f, 0.0f);\n    float turn = hash1((float)(p_X), (float)(p_Y), 3.0f);\n    for (int i = 0; i < 64; i++) {\n      float a = 6.2831853f * (turn + 0.61803399f * (float)(i));\n      float q = _sqrtf(-2.0f * _logf(1.0f - ((float)(i) + 0.5f) / 64.0f));\n      float hx = _cosf(a) * q, hy = _sinf(a) * q;\n      for (int p = 0; p < 2; p++) {\n        if (p == 0 ? uHal <= 0.0f : uBloom <= 0.0f) continue;\n        float rad = p == 0 ? 130.0f / um : 0.014f * (float)(p_Width);\n        int sx = (int)(_clampf((float)(p_X) + hx * rad, 0.0f, (float)(p_Width - 1)));\n        int sy = (int)(_clampf((float)(p_Y) + hy * rad, 0.0f, (float)(p_Height - 1)));\n        float3 t = glowSource(sceneLinear(make_float3(_tex2D(p_TexR, sx, sy), _tex2D(p_TexG, sx, sy), _tex2D(p_TexB, sx, sy)), uIn, uEv, uRange));\n        if (p == 0) { h.x += t.x / 64.0f; h.y += t.y / 64.0f; h.z += t.z / 64.0f; }\n        else { b.x += t.x / 64.0f; b.y += t.y / 64.0f; b.z += t.z / 64.0f; }\n      }\n    }\n    l = addGlow(l, h, b, uHal, uBloom);\n  }\n  float cell = _fmaxf(9.0f / um, 1.0f);\n  float3 n = make_float3(0.0f, 0.0f, 0.0f);\n  if (uGrain > 0.0f) n = grainNoise((float)(p_X), (float)(p_Y), cell, seed);\n  return toOutput(film(l, plain, n, cell * um, k, uCon, uDepth, uPunch, uWarm, uTint, uFade, uGrain, uStr), uOut);\n}\n";
+const ENGINE=`#define make_float3 vec3
+#define _expf exp
+#define _logf log
+#define _powf pow
+#define _exp2f exp2
+#define _log2f log2
+#define _sqrtf sqrt
+#define _floorf floor
+#define _fmaxf max
+#define _fminf min
+#define _clampf clamp
+struct Look { float slope; float rg; float rb; float gr; float gb; float br; float bg; float printGamma; float gammaR; float gammaB; float aim; float lightR; float lightG; float lightB; float fade; float mono; float toneR; float toneB; float punch; };
+#define PRINT_DMAX 4.05f
+#define EXPO_00 0.94175028f
+#define EXPO_01 0.058146394f
+#define EXPO_02 0.00010332718f
+#define EXPO_10 0.038062368f
+#define EXPO_11 0.91600350f
+#define EXPO_12 0.045934128f
+#define EXPO_20 0.0000025146475f
+#define EXPO_21 0.075970405f
+#define EXPO_22 0.92402708f
+const float DYE_C[16] = float[16](0.26821364f,0.18874293f,0.099338385f,0.059603031f,0.039735354f,0.039735354f,0.049669193f,0.099338385f,0.23841213f,0.42715506f,0.65563334f,0.87417779f,1.0331192f,1.0927222f,1.0231854f,0.84437628f);
+const float DYE_M[16] = float[16](0.070183797f,0.070183797f,0.080210054f,0.12031508f,0.22057765f,0.48126032f,0.76199551f,0.88231059f,0.82215305f,0.52136535f,0.24063016f,0.10026257f,0.045118155f,0.030078770f,0.020052513f,0.015039385f);
+const float DYE_Y[16] = float[16](0.35075116f,0.72342426f,0.88783886f,0.84399497f,0.65765842f,0.36171213f,0.16441460f,0.076726815f,0.043843894f,0.021921947f,0.016441460f,0.010960974f,0.010960974f,0.0087687789f,0.0065765842f,0.0054804868f);
+const float VIEW_R[16] = float[16](0.00079380040f,0.021232518f,0.052257279f,-0.0018000306f,-0.062772498f,-0.12816052f,-0.17541825f,-0.10846807f,0.079704750f,0.29201955f,0.40886921f,0.35703282f,0.18743173f,0.062430897f,0.013278754f,0.0015680622f);
+const float VIEW_G[16] = float[16](-0.00099093785f,-0.017626007f,-0.047877048f,-0.022058744f,0.043397883f,0.12962787f,0.25135637f,0.30111041f,0.24253892f,0.13563845f,0.028545767f,-0.021055654f,-0.017821360f,-0.0050640427f,-0.000074827611f,0.00035294396f);
+const float VIEW_B[16] = float[16](0.010033968f,0.12199244f,0.36370523f,0.39137513f,0.18127889f,0.045178971f,-0.0098273579f,-0.030821207f,-0.030929070f,-0.022687205f,-0.011923872f,-0.0047321878f,-0.0016476110f,-0.00065663480f,-0.00026360289f,-0.000075865707f);
+vec3 gamut709(float r, float g, float b, int s) {
+  if (s == 1) return make_float3(1.4102093f * r + -0.35462449f * g + -0.055584859f * b, -0.083835722f * r + 1.2117018f * g + -0.12786612f * b, -0.018148725f * r + -0.11546843f * g + 1.1336172f * b);
+  if (s == 2) return make_float3(1.6269474f * r + -0.54013854f * g + -0.086808871f * b, -0.17851553f * r + 1.4179409f * g + -0.23942540f * b, -0.044436115f * r + -0.19591997f * g + 1.2403561f * b);
+  if (s == 3) return make_float3(1.6175234f * r + -0.53728662f * g + -0.080236814f * b, -0.070572741f * r + 1.3346131f * g + -0.26404032f * b, -0.021101728f * r + -0.22695388f * g + 1.2480556f * b);
+  if (s == 4) return make_float3(1.8065759f * r + -0.69569727f * g + -0.11087861f * b, -0.17009034f * r + 1.3059552f * g + -0.13586487f * b, -0.025205784f * r + -0.15446833f * g + 1.1796741f * b);
+  if (s == 5) return make_float3(1.6604910f * r + -0.58764114f * g + -0.072849863f * b, -0.12455047f * r + 1.1328999f * g + -0.0083494226f * b, -0.018150763f * r + -0.10057890f * g + 1.1187297f * b);
+  if (s == 6) return make_float3(1.8986149f * r + -0.79217618f * g + -0.10643872f * b, -0.16894879f * r + 1.4889758f * g + -0.32002697f * b, -0.12153916f * r + -0.31567585f * g + 1.4372150f * b);
+  if (s == 7) return make_float3(1.5684452f * r + -0.52271646f * g + -0.045728701f * b, -0.086360894f * r + 1.3449761f * g + -0.25861523f * b, -0.052042548f * r + -0.24914678f * g + 1.3011893f * b);
+  if (s == 8) return make_float3(1.7050510f * r + -0.62179212f * g + -0.083258872f * b, -0.13025642f * r + 1.1408047f * g + -0.010548319f * b, -0.024003357f * r + -0.12896898f * g + 1.1529723f * b);
+  if (s == 9) return make_float3(1.6604910f * r + -0.58764114f * g + -0.072849863f * b, -0.12455047f * r + 1.1328999f * g + -0.0083494226f * b, -0.018150763f * r + -0.10057890f * g + 1.1187297f * b);
+  if (s == 10) return make_float3(1.2249402f * r + -0.22494018f * g + -1.1102230e-16f * b, -0.042056955f * r + 1.0420570f * g + 2.0816682e-17f * b, -0.019637555f * r + -0.078636046f * g + 1.0982736f * b);
+  if (s == 11) return make_float3(1.8779151f * r + -0.79416876f * g + -0.083746367f * b, -0.17680698f * r + 1.3509996f * g + -0.17419264f * b, -0.026201126f * r + -0.14842226f * g + 1.1746234f * b);
+  if (s == 12) return make_float3(1.8931234f * r + -0.78088150f * g + -0.11224194f * b, -0.20570036f * r + 1.3402575f * g + -0.13455713f * b, -0.012705743f * r + -0.15218488f * g + 1.1648906f * b);
+  if (s == 13) return make_float3(1.9238613f * r + -0.79876066f * g + -0.12510063f * b, -0.20431085f * r + 1.4958985f * g + -0.29158766f * b, -0.023685021f * r + -0.42012701f * g + 1.4438120f * b);
+  if (s == 14) return make_float3(1.9238613f * r + -0.79876066f * g + -0.12510063f * b, -0.20431085f * r + 1.4958985f * g + -0.29158766f * b, -0.023685021f * r + -0.42012701f * g + 1.4438120f * b);
+  if (s == 15) return make_float3(1.9819760f * r + -0.90043184f * g + -0.081544181f * b, -0.17814318f * r + 1.5004684f * g + -0.32232518f * b, -0.10179597f * r + -0.53526346f * g + 1.6370594f * b);
+  if (s == 16) return make_float3(1.6604910f * r + -0.58764114f * g + -0.072849863f * b, -0.12455047f * r + 1.1328999f * g + -0.0083494226f * b, -0.018150763f * r + -0.10057890f * g + 1.1187297f * b);
+  if (s == 17) return make_float3(1.6604910f * r + -0.58764114f * g + -0.072849863f * b, -0.12455047f * r + 1.1328999f * g + -0.0083494226f * b, -0.018150763f * r + -0.10057890f * g + 1.1187297f * b);
+  if (s == 18) return make_float3(1.6604910f * r + -0.58764114f * g + -0.072849863f * b, -0.12455047f * r + 1.1328999f * g + -0.0083494226f * b, -0.018150763f * r + -0.10057890f * g + 1.1187297f * b);
+  if (s == 19) return make_float3(1.6747231f * r + -0.57978896f * g + -0.094934121f * b, -0.098087734f * r + 1.3339837f * g + -0.23589597f * b, -0.040967144f * r + -0.24298376f * g + 1.2839509f * b);
+  if (s == 20) return make_float3(1.0370880f * r + -0.016508000f * g + -0.020580000f * b, -0.13312800f * r + 1.1782180f * g + -0.045090000f * b, -0.044998000f * r + 0.071473000f * g + 0.97352500f * b);
+  return make_float3(r, g, b);
+}
+vec3 gamutOut(float r, float g, float b, int s) {
+  if (s == 1) return make_float3(0.62740390f * r + 0.32928304f * g + 0.043313066f * b, 0.069097289f * r + 0.91954040f * g + 0.011362316f * b, 0.016391439f * r + 0.088013308f * g + 0.89559525f * b);
+  if (s == 2) return make_float3(0.82246197f * r + 0.17753803f * g + 7.9775995e-17f * b, 0.033194199f * r + 0.96680580f * g + -1.4969305e-17f * b, 0.017082631f * r + 0.072397441f * g + 0.91051993f * b);
+  if (s == 3) return make_float3(0.61309740f * r + 0.33952315f * g + 0.047379451f * b, 0.070193722f * r + 0.91635388f * g + 0.013452398f * b, 0.020615593f * r + 0.10956977f * g + 0.86981463f * b);
+  if (s == 4) return make_float3(0.56276746f * r + 0.32351659f * g + 0.11371596f * b, 0.077754635f * r + 0.74957735f * g + 0.17266802f * b, 0.064669200f * r + 0.19199869f * g + 0.74333211f * b);
+  return make_float3(r, g, b);
+}
+// OpenEmulation film engine. Shared source: build.mjs turns this into GLSL (app) and DCTL (Resolve).
+// Written from published film data and physics. See SCIENCE.md for sources.
+
+float sig(float x) { return 1.0f / (1.0f + _expf(-_clampf(x, -40.0f, 40.0f))); }
+float softplus(float x) { return x > 20.0f ? x : _logf(1.0f + _expf(_fmaxf(x, -40.0f))); }
+
+// ---- 1. Camera encodings to linear light (18% grey = 0.18) ----
+float tenTo(float x) { return _exp2f(x * 3.32192809f); }
+float decode1b(float x, int s) {
+  if (s == 12) return x >= 0.0f ? (_exp2f(14.0f * (x - 0.0928641251f) / 0.9071358749f + 6.0f) - 64.0f) / 2231.8263091f
+                      : x * 0.1135972086f - 0.0180569961f;                           // ARRI LogC4
+  // Canon Log 2 and 3 are recorded full range: v1.2 constants, code value / 1023 (0% black is code 95 and 128)
+  if (s == 13) return x < 0.092864125f ? -(tenTo((0.092864125f - x) / 0.24136077f) - 1.0f) * 0.9f / 87.09937546f
+                      : (tenTo((x - 0.092864125f) / 0.24136077f) - 1.0f) * 0.9f / 87.09937546f; // Canon Log 2
+  if (s == 14) {                                                                     // Canon Log 3
+    if (x < 0.097465473f) return -(tenTo((0.12783901f - x) / 0.36726845f) - 1.0f) * 0.9f / 14.98325f;
+    if (x <= 0.15277891f) return (x - 0.12512219f) * 0.9f / 1.9754798f;
+    return (tenTo((x - 0.12240537f) / 0.36726845f) - 1.0f) * 0.9f / 14.98325f;
+  }
+  if (s == 15) return x < 0.0f ? x / 15.1927f - 0.01f : (tenTo(x / 0.224282f) - 1.0f) / 155.975327f - 0.01f; // RED Log3G10
+  if (s == 16) {                                                                     // Nikon N-Log
+    float t = x * 1023.0f / 650.0f;
+    return x < 452.0f / 1023.0f ? t * t * t - 0.0075f : _expf((x * 1023.0f - 619.0f) / 150.0f);
+  }
+  if (s == 17) return x < 0.100537775f ? (x - 0.092864f) / 8.735631f : (tenTo((x - 0.790453f) / 0.344676f) - 0.009468f) / 0.555556f; // F-Log
+  if (s == 18) return x < 0.100686685f ? (x - 0.092864f) / 8.799461f : (tenTo((x - 0.384316f) / 0.245281f) - 0.064829f) / 5.555556f; // F-Log2
+  return x <= 0.14f ? (x - 0.0929f) / 6.025f : (tenTo(3.89616f * x - 2.27752f) - 0.0108f) / 0.9892f; // DJI D-Log
+}
+float decode1(float x, int s) {
+  if (s == 0 || s == 9 || s == 10) return _powf(_fmaxf(x, 0.0f), 2.2f);                         // Rec.709, SDR Rec.2020, Display P3
+  if (s == 1) return 0.18f * _exp2f((x - 0.42f) * 9.0f);                             // unknown flat / log
+  if (s == 2 || s == 11 || s == 20) return x >= 171.2102946929f / 1023.0f ? _powf(10.0f, (x * 1023.0f - 420.0f) / 261.5f) * 0.19f - 0.01f
+                     : (x * 1023.0f - 95.0f) * 0.01125f / (171.2102946929f - 95.0f); // S-Log3
+  if (s == 3) return x > 5.367655f * 0.010591f + 0.092809f ? (_powf(10.0f, (x - 0.385537f) / 0.247190f) - 0.052272f) / 5.555556f
+                     : (x - 0.092809f) / 5.367655f;                                  // LogC3 EI800
+  if (s == 4) return x < 0.181f ? (x - 0.125f) / 5.6f : _powf(10.0f, (x - 0.598206f) / 0.241514f) - 0.00873f; // V-Log
+  if (s == 5) {                                                                      // Apple Log
+    float pt = 47.28711236f * (0.01f + 0.05641088f) * (0.01f + 0.05641088f);
+    if (x >= pt) return _exp2f((x - 0.69336945f) / 0.08550479f) - 0.00964052f;
+    return _sqrtf(_fmaxf(x, 0.0f) / 47.28711236f) - 0.05641088f;
+  }
+  if (s == 6) return x > 0.02740668f ? _exp2f(x / 0.07329248f - 7.0f) - 0.0075f : x / 10.44426855f; // DaVinci Intermediate
+  if (s == 8) return x > 0.155251142f ? _exp2f(x * 17.52f - 9.72f) : (x - 0.0729055342f) / 10.5402377417f; // ACEScct
+  if (s > 11) return decode1b(x, s);
+  return x > 0.13388378f ? _expf((x - 0.5300133392f) / 0.0869287606f) - 0.0054940724f
+                     : (x - 0.0924657534f) / 8.2836059324f;                          // Blackmagic Film Gen 5
+}
+
+float compress1(float c, float mx, float t) {
+  float d = (mx - c) / mx;
+  if (d < t) return c;
+  float x = (d - t) / (1.0f - t);
+  return mx * (1.0f - (t + (1.0f - t) * x / (1.0f + x)));
+}
+
+// S-Log3 converted with the contrast and colour style of Sony's LC-709 Type A monitoring LUT, instead of plainly.
+// Our own approximation, fitted to how that LUT behaves (colour mix, one tone curve, colour mix); no LUT data is included.
+float bend(float x, float at, float k) { return softplus((x - at) * k) / k; }
+float lc709Curve(float v) {
+  float x = v >= 0.01125f ? (420.0f + _log2f((v + 0.01f) / 0.19f) * 78.7193440f) / 1023.0f
+                          : (v * 6774.2484127f + 95.0f) / 1023.0f;
+  float d = 0.000143f + 2.379838f * (bend(x, 0.265586f, 9.771412f) - bend(x, 0.737038f, 14.135864f))
+          + 0.760660f * bend(x, 0.320932f, 36.268619f) - 1.099418f * bend(x, 0.370909f, 18.329036f);
+  return _powf(_clampf(d, 0.0f, 1.0f), 2.2f);
+}
+vec3 lc709Style(vec3 m) {
+  float r = lc709Curve(m.x), g = lc709Curve(m.y), b = lc709Curve(m.z);
+  return make_float3(_clampf(1.287414f * r - 0.210338f * g - 0.077076f * b, 0.0f, 1.0f),
+                     _clampf(0.046425f * r + 1.116252f * g - 0.162677f * b, 0.0f, 1.0f),
+                     _clampf(0.036974f * r - 0.051697f * g + 1.014723f * b, 0.0f, 1.0f));
+}
+
+// Decode, convert gamut to Rec.709, fold out-of-gamut colour back in, then normalise exposure.
+vec3 sceneLinear(vec3 c, int s, float ev, float range) {
+  float r = decode1(c.x, s), g = decode1(c.y, s), b = decode1(c.z, s);
+  vec3 m = gamut709(r, g, b, s);
+  if (s == 20) m = lc709Style(m);
+  float mx = _fmaxf(m.x, _fmaxf(m.y, m.z));
+  if (mx < 0.00002f) return make_float3(0.00002f, 0.00002f, 0.00002f);
+  r = compress1(m.x, mx, 0.8f); g = compress1(m.y, mx, 0.8f); b = compress1(m.z, mx, 0.8f);
+  // range expands flat footage around mid grey, equally for all channels in log space
+  r = 0.18f * _exp2f(_clampf((_log2f(_fmaxf(r, 0.00002f) / 0.18f) + ev) * range, -12.0f, 8.0f));
+  g = 0.18f * _exp2f(_clampf((_log2f(_fmaxf(g, 0.00002f) / 0.18f) + ev) * range, -12.0f, 8.0f));
+  b = 0.18f * _exp2f(_clampf((_log2f(_fmaxf(b, 0.00002f) / 0.18f) + ev) * range, -12.0f, 8.0f));
+  return make_float3(r, g, b);
+}
+
+// Clipped highlights carry less light than the real scene did. Restore some so halation has fuel.
+vec3 glowSource(vec3 l) {
+  float y = _fmaxf(l.x, _fmaxf(l.y, l.z));
+  float k = _clampf((y - 0.55f) / 0.9f, 0.0f, 1.0f);
+  k = 1.0f + 3.0f * k * k;
+  return make_float3(l.x * k, l.y * k, l.z * k);
+}
+
+// Rec.709 footage already had its highlights squeezed to fit a screen. Unsqueeze them so white sits
+// about 4 stops over mid grey, where a negative expects it. Log footage passes through untouched.
+vec3 restore(vec3 l, int s) {
+  if (s != 0 && s != 9 && s != 10 && s != 20) return l;
+  float y = _clampf(_fmaxf(l.x, _fmaxf(l.y, l.z)), 0.0f, 1.0f);
+  float k = 1.0f + 2.0f * y * y;
+  return make_float3(l.x * k, l.y * k, l.z * k);
+}
+
+// ---- 2. Halation and bloom: light scattered back through the emulsion ----
+vec3 addGlow(vec3 l, vec3 hal, vec3 blm, float halation, float bloom) {
+  float b = 0.22f * bloom;
+  float r = l.x + (blm.x - l.x) * b, g = l.y + (blm.y - l.y) * b, z = l.z + (blm.z - l.z) * b;
+  // red layer sits deepest, next to the base, so it catches most of the reflection (30 : 3 : 1)
+  r += hal.x * 0.150f * halation;
+  g += hal.y * 0.015f * halation;
+  z += hal.z * 0.005f * halation;
+  return make_float3(_fmaxf(r, 0.00002f), _fmaxf(g, 0.00002f), _fmaxf(z, 0.00002f));
+}
+
+// ---- 3. Negative characteristic curve: density above base, x in stops from mid grey ----
+float negCurve(float x, float slope) {
+  return slope * (softplus(x + 4.85f) - 1.7f * softplus((x - 8.0f) / 1.7f));
+}
+
+// ---- 4. Print characteristic curve, anchored so mid grey lands on the aim density ----
+float printCurve(float x, float k, float aim) {
+  float x0 = -_logf(PRINT_DMAX / aim - 1.0f);
+  return PRINT_DMAX * sig(x0 + k * x);
+}
+
+// ---- 5. Grain: unit-variance noise, one value per colour layer ----
+float hash1(float x, float y, float z) {
+  float a = x * 0.1031f, b = y * 0.1030f, c = z * 0.0973f;
+  a -= _floorf(a); b -= _floorf(b); c -= _floorf(c);
+  float d = a * (b + 33.33f) + b * (c + 33.33f) + c * (a + 33.33f);
+  a += d; b += d; c += d;
+  a = (a + b) * c;
+  return a - _floorf(a);
+}
+vec3 grainNoise(float px, float py, float cell, float seed) {
+  float x = px / cell, y = py / cell;
+  float ix = _floorf(x), iy = _floorf(y);
+  float r = 0.0f, g = 0.0f, b = 0.0f, w2 = 0.0f;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    float cx = ix + float(i), cy = iy + float(j);
+    float dx = x - cx - 0.5f, dy = y - cy - 0.5f;
+    float w = _expf(-(dx * dx + dy * dy) * 2.2f);
+    r += w * (hash1(cx, cy, seed) - 0.5f);
+    g += w * (hash1(cx, cy, seed + 17.0f) - 0.5f);
+    b += w * (hash1(cx, cy, seed + 41.0f) - 0.5f);
+    w2 += w * w;
+  }
+  float n = 3.4641f / _sqrtf(w2);
+  return make_float3(r * n, g * n, b * n);
+}
+// Binomial grain statistics: strongest where a layer is part developed. Selwyn: sigma falls with sample size.
+float grainSigma(float dens, float sigma48, float cellUm) {
+  float p = _clampf(dens / 2.0f, 0.02f, 0.98f);
+  return sigma48 * 42.54f / cellUm * 2.0f * _sqrtf(p * (1.0f - p));
+}
+
+// Primary lean. Real dyes overlap, so pure hues drift (blue to cyan, red to orange). Pull the middle layer
+// towards the weakest one: no effect on greys, pure primaries or pure secondaries, strongest in between.
+// Orange hues (skin) get a gentler pull so faces stay natural. Values are in stops.
+vec3 primaryLean(float r, float g, float b, float amt) {
+  float mx = _fmaxf(r, _fmaxf(g, b)), mn = _fminf(r, _fminf(g, b));
+  float c = mx - mn;
+  if (c < 0.0001f) return make_float3(r, g, b);
+  float md = r + g + b - mx - mn;
+  float t = (md - mn) / c;
+  float w = amt * c * c / (c * c + 2.5f);  // pale colours (sky, white shirts) barely move
+  if (g >= mx) w *= 0.25f;                 // film greens stay olive, not neon
+  if (r >= g && g >= b) {
+    float s = _clampf((t - 0.12f) / 0.2f, 0.0f, 1.0f);
+    float back = _clampf((t - 0.7f) / 0.3f, 0.0f, 1.0f);
+    w *= 1.0f - 0.75f * s * s * (3.0f - 2.0f * s) * (1.0f - back);
+  }
+  float pull = 1.0f - w * (1.0f - t);
+  return make_float3(mn + (r - mn) * (r >= mx ? 1.0f : pull), mn + (g - mn) * (g >= mx ? 1.0f : pull), mn + (b - mn) * (b >= mx ? 1.0f : pull));
+}
+
+// ---- The film itself ----
+vec3 film(vec3 l, vec3 plain, vec3 noise, float cellUm, Look k, float contrast, float depth, float punch, float warmth, float tint, float fade, float grain, float strength) {
+  // light reaching each emulsion layer (5219 spectral sensitivities, balanced to neutral)
+  float hr = _log2f(_fmaxf(l.x * EXPO_00 + l.y * EXPO_01 + l.z * EXPO_02, 0.00001f) / 0.18f);
+  float hg = _log2f(_fmaxf(l.x * EXPO_10 + l.y * EXPO_11 + l.z * EXPO_12, 0.00001f) / 0.18f);
+  float hb = _log2f(_fmaxf(l.x * EXPO_20 + l.y * EXPO_21 + l.z * EXPO_22, 0.00001f) / 0.18f);
+  if (k.mono > 0.5f) { float y = 0.30f * hr + 0.52f * hg + 0.18f * hb; hr = y; hg = y; hb = y; }
+
+  // DIR couplers: a developing layer releases inhibitor that holds back its neighbours.
+  // Written as a difference, so greys are untouched and only colour separation grows.
+  float s = k.slope;
+  float dr = negCurve(hr, s), dg = negCurve(hg, s), db = negCurve(hb, s);
+  float q = depth * 3.3219f;
+  float er = hr - q * (k.gr * (dg - dr) + k.br * (db - dr));
+  float eg = hg - q * (k.rg * (dr - dg) + k.bg * (db - dg));
+  float eb = hb - q * (k.rb * (dr - db) + k.gb * (dg - db));
+  vec3 e = primaryLean(er, eg, eb, _clampf(punch * k.punch, 0.0f, 1.0f));
+  er = e.x; eg = e.y; eb = e.z;
+  dr = negCurve(er, s); dg = negCurve(eg, s); db = negCurve(eb, s);
+
+  if (grain > 0.0f) {
+    float mono = (noise.x + noise.y + noise.z) * 0.57735f;
+    vec3 n = k.mono > 0.5f ? make_float3(mono, mono, mono) : noise;
+    dr += n.x * grainSigma(dr, 0.0075f, cellUm) * grain;
+    dg += n.y * grainSigma(dg, 0.0080f, cellUm) * grain;
+    db += n.z * grainSigma(db, 0.0130f, cellUm) * grain;
+  }
+
+  // Print: more negative density means less light on the print stock. Colour head shifts printer lights.
+  float mid = negCurve(0.0f, s);
+  float g = k.printGamma * contrast;
+  float cr = printCurve(mid - dr - 0.060f * warmth - 0.03f * tint + k.lightR, g * k.gammaR, k.aim);
+  float cg = printCurve(mid - dg + 0.045f * tint + k.lightG, g, k.aim);
+  float cb = printCurve(mid - db + 0.075f * warmth - 0.03f * tint + k.lightB, g * k.gammaB, k.aim);
+
+  // Shine light through the three print dyes, one wavelength band at a time (Beer-Lambert)
+  float r = 0.0f, gg = 0.0f, b = 0.0f;
+  for (int i = 0; i < 16; i++) {
+    float t = _powf(10.0f, -(cr * DYE_C[i] + cg * DYE_M[i] + cb * DYE_Y[i]));
+    r += t * VIEW_R[i]; gg += t * VIEW_G[i]; b += t * VIEW_B[i];
+  }
+  // Print dyes reach colours a screen cannot show. Roll off softly instead of clipping, to keep texture.
+  float top = _fmaxf(0.00001f, _fmaxf(r, _fmaxf(gg, b)));
+  r = compress1(r, top, 0.97f); gg = compress1(gg, top, 0.97f); b = compress1(b, top, 0.97f);
+  if (k.mono > 0.5f) { float y = 0.2126f * r + 0.7152f * gg + 0.0722f * b; r = y * k.toneR; gg = y; b = y * k.toneB; }
+  float f = 0.06f * (fade + k.fade);
+  r = f * 1.05f + (1.0f - f * 1.05f) * _clampf(r, 0.0f, 1.0f);
+  gg = f + (1.0f - f) * _clampf(gg, 0.0f, 1.0f);
+  b = f * 0.95f + (1.0f - f * 0.95f) * _clampf(b, 0.0f, 1.0f);
+  // strength blends towards the plain, ungraded picture
+  float a = 1.0f / 2.2f;
+  r = _powf(r, a); gg = _powf(gg, a); b = _powf(b, a);
+  float pr = _powf(_clampf(plain.x, 0.0f, 1.0f), a), pg = _powf(_clampf(plain.y, 0.0f, 1.0f), a), pb = _powf(_clampf(plain.z, 0.0f, 1.0f), a);
+  return make_float3(pr + (r - pr) * strength, pg + (gg - pg) * strength, pb + (b - pb) * strength);
+}
+
+// ---- Output colour space ----
+// film() ends as a finished Rec.709 picture. Display spaces just re-express it. Log working spaces will be
+// tone mapped again later by the host, so highlights are first opened up with the same curve restore() uses.
+float encode1(float x, int o) {
+  if (o < 3) return _powf(_fmaxf(x, 0.0f), 1.0f / 2.2f);
+  if (o == 3) return x > 0.0078125f ? (_log2f(x) + 9.72f) / 17.52f : 10.5402377417f * x + 0.0729055342f;       // ACEScct
+  return x > 0.00262409f ? (_log2f(x + 0.0075f) + 7.0f) * 0.07329248f : x * 10.44426855f;                      // DaVinci Intermediate
+}
+vec3 toOutput(vec3 c, int o) {
+  if (o == 0) return c;
+  vec3 l = make_float3(_powf(_fmaxf(c.x, 0.0f), 2.2f), _powf(_fmaxf(c.y, 0.0f), 2.2f), _powf(_fmaxf(c.z, 0.0f), 2.2f));
+  if (o >= 3) l = restore(l, 0);
+  vec3 m = gamutOut(l.x, l.y, l.z, o);
+  return make_float3(encode1(m.x, o), encode1(m.y, o), encode1(m.z, o));
+}
+`;
+const cv=$('c'),gl=cv.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false,alpha:false});
+if(!gl||!gl.getExtension('EXT_color_buffer_float')){$('msg').textContent='This browser cannot run the film engine. Try a current version of Chrome, Edge or Firefox.';throw Error('no webgl2 float')}
+gl.getExtension('OES_texture_float_linear');
+const HEAD='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n';
+const prog=(fs,eng)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,HEAD+'out vec2 uv;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=p;gl_Position=vec4(p*2.-1.,0,1);}'],[gl.FRAGMENT_SHADER,HEAD+(eng?ENGINE:'')+'in vec2 uv;out vec4 o;\n'+fs]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const a=gl.getActiveUniform(p,i);u[a.name.replace('[0]','')]=gl.getUniformLocation(p,a.name)}return{p,u}};
+const LK=`uniform float uL[${KEYS.length}];Look lk(){Look k;${KEYS.map((k,i)=>`k.${k}=uL[${i}];`).join('')}return k;}\n`;
+const FILM='film(l,pl,n,cell*um,lk(),con,depth,punch,warm,tint,fade,grain,str)',FU='uniform float con,depth,punch,warm,tint,fade,grain,str,um,ev,range;uniform int inp;\n';
+const P={
+ prep:prog('uniform sampler2D t;uniform int inp;uniform float ev,range;void main(){o=vec4(sceneLinear(texture(t,uv).rgb,inp,ev,range),1);}',1),
+ down:prog('uniform sampler2D t;uniform int d;void main(){ivec2 b=ivec2(gl_FragCoord.xy)*d,m=textureSize(t,0)-1;vec3 s=vec3(0);for(int j=0;j<d;j++)for(int i=0;i<d;i++)s+=glowSource(texelFetch(t,min(b+ivec2(i,j),m),0).rgb);o=vec4(s/float(d*d),1);}',1),
+ blur:prog('uniform sampler2D t;uniform vec2 dir;uniform float sg;void main(){int r=int(ceil(sg*3.));vec3 s=vec3(0);float w=0.;for(int i=-r;i<=r;i++){float g=exp(-.5*float(i*i)/(sg*sg));s+=g*texture(t,uv+dir*float(i)).rgb;w+=g;}o=vec4(s/w,1);}'),
+ out:prog(LK+FU+'uniform sampler2D t,h,b,src;uniform float hal,bloom,split,seed;uniform vec2 weave;void main(){if(uv.x<split){o=vec4(texture(src,uv).rgb,1);return;}vec2 q=uv+weave;vec3 pl=texture(t,q).rgb,l=restore(pl,inp);if(hal>0.||bloom>0.)l=addGlow(l,texture(h,q).rgb,texture(b,q).rgb,hal,bloom);float cell=max(9./um,1.);vec3 n=grain>0.?grainNoise(gl_FragCoord.x,gl_FragCoord.y,cell,seed):vec3(0);o=vec4('+FILM+',1);}',1),
+ lut:prog(LK+FU+'uniform float N;void main(){vec2 p=gl_FragCoord.xy-.5;vec3 c=vec3(mod(p.x,N),p.y,floor(p.x/N))/(N-1.);vec3 pl=sceneLinear(c,inp,ev,range),l=restore(pl,inp),n=vec3(0);float cell=1.;o=vec4('+FILM+',1);}',1)};
+gl.bindVertexArray(gl.createVertexArray());
+const mk=()=>({t:gl.createTexture(),f:gl.createFramebuffer(),w:0,h:0});
+const size=(T,w,h)=>{if(T.w==w&&T.h==h)return;T.w=w;T.h=h;gl.bindTexture(gl.TEXTURE_2D,T.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);par();gl.bindFramebuffer(gl.FRAMEBUFFER,T.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,T.t,0)};
+const par=()=>{for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)};
+const run=(pr,to,w,h,u)=>{gl.useProgram(pr.p);let n=0;for(const k in u){const L=pr.u[k],v=u[k];if(L===undefined)continue;if(v instanceof WebGLTexture){gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,v);gl.uniform1i(L,n++)}else if(k=='inp'||k=='d')gl.uniform1i(L,v);else if(Array.isArray(v))v.length==2?gl.uniform2fv(L,v):gl.uniform1fv(L,v);else gl.uniform1f(L,v)}gl.activeTexture(gl.TEXTURE0);gl.bindFramebuffer(gl.FRAMEBUFFER,to);gl.viewport(0,0,w,h);gl.drawArrays(gl.TRIANGLES,0,3)};
+const srcT=gl.createTexture(),lin=mk(),h1=mk(),h2=mk(),b1=mk(),b2=mk(),sm=mk(),th=mk(),lt=mk();
+// --- settings
+const DEF={look:1,ev:0,con:1,depth:1,punch:.7,warm:0,hal:.2,bloom:0,grain:.35,fade:0,tint:0,str:1,range:1,weave:0,inp:0,gate:24.9};
+const S={...DEF};
+const pct=v=>Math.round(v*100),sgn=v=>(v>0?'+':'')+pct(v);
+const sliders={color:[['ev','Exposure',-4,4,v=>(v>0?'+':'')+v.toFixed(2)],['con','Contrast',.5,1.6,pct],['depth','Color depth',0,2,pct],['punch','Primary punch',0,1,pct],['warm','Warmth',-1,1,sgn]],
+ film:[['hal','Halation',0,1,pct],['bloom','Bloom',0,1,pct],['grain','Grain',0,1.5,pct],['fade','Fade',0,1,pct],['weave','Gate weave (video)',0,1,pct]],
+ more:[['str','Look strength',0,1,pct],['tint','Tint',-1,1,sgn],['range','Flat footage range',.5,2.5,pct]]};
+const picks={film:['gate','Film format',[[5.8,'Super 8'],[12.5,'16mm'],[24.9,'35mm'],[52,'65mm']]],
+ more:['inp','Footage type',['Normal (Rec.709)','Flat or unknown log','Sony S-Log3 / Cine','ARRI LogC3','Panasonic V-Log','Apple Log','DaVinci Intermediate','Blackmagic Gen 5','ACEScct','SDR Rec.2020','Display P3','Sony S-Log3 / S-Gamut3','ARRI LogC4','Canon Log 2','Canon Log 3','RED Log3G10','Nikon N-Log','Fujifilm F-Log','Fujifilm F-Log2','DJI D-Log','Sony S-Log3, LC-709A style'].map((n,i)=>[i,n])]};
+const ui={};
+for(const g in sliders){if(picks[g]){const[k,n,o]=picks[g],d=document.createElement('label');d.className='pick';d.innerHTML=`<span>${n}</span><select>${o.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`;const s=d.lastChild;s.onchange=()=>{S[k]=+s.value;if(k=='inp')auto();sync()};ui[k]=()=>s.value=S[k];$(g).append(d)}
+ for(const[k,n,a,b,f]of sliders[g]){const d=document.createElement('label');d.className='row';d.title='Double-click to reset';d.innerHTML=`<span>${n}</span><output></output><input type="range" min="${a}" max="${b}" step="0.01">`;const i=d.lastChild;i.oninput=()=>{S[k]=+i.value;sync()};i.ondblclick=()=>{S[k]=DEF[k];sync()};ui[k]=()=>{i.value=S[k];i.style.setProperty('--p',(S[k]-a)/(b-a)*100+'%');d.children[1].textContent=f(S[k])};$(g).append(d)}}
+const cards=LOOKS.map((l,i)=>{const b=document.createElement('button');b.className='look';b.innerHTML=`<canvas width="160" height="100"></canvas><span>${l.name}<small>${l.note}</small></span>`;b.onclick=()=>{S.look=i;sync()};$('looks').append(b);return b});
+let need=true,thumbs=true;
+function sync(){for(const k in ui)ui[k]();cards.forEach((b,i)=>b.setAttribute('aria-pressed',i==S.look));need=thumbs=true}
+// --- source
+let src=null,video=null,vfile=null,busy=false,W=0,H=0,cmp=false,split=.5,frame=0;
+const upload=()=>{gl.bindTexture(gl.TEXTURE_2D,srcT);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,src);par()};
+function setSource(s,w,h){const M=Math.min(1,Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),6000)/Math.max(w,h));W=Math.round(w*M);H=Math.round(h*M);if(M<1){const c=new OffscreenCanvas(W,H);c.getContext('2d').drawImage(s,0,0,W,H);s=c}src=s;cv.width=W;cv.height=H;upload();S.inp=0;detect();auto();fit();sync()}
+function probe(inp){size(sm,64,64);run(P.prep,sm.f,64,64,{t:srcT,inp,ev:0,range:1});const a=new Float32Array(16384);gl.readPixels(0,0,64,64,gl.RGBA,gl.FLOAT,a);const y=[],cast=[],mag=[];for(let i=0;i<a.length;i+=4)cast.push(Math.log2(Math.max(a[i+2],1e-4)/Math.max(a[i],1e-4)));cast.sort((p,q)=>p-q);for(let i=0;i<a.length;i+=4)mag.push(Math.log2(Math.max(a[i],1e-4)*Math.max(a[i+2],1e-4))/2-Math.log2(Math.max(a[i+1],1e-4)));mag.sort((p,q)=>p-q);for(let i=0;i<a.length;i+=4)y.push(Math.log2(Math.max(.3*a[i]+.6*a[i+1]+.1*a[i+2],1e-4)/.18));y.sort((p,q)=>p-q);const F=q=>y[Math.floor(q*4095)];F.cast=cast[2048];F.mag=mag[2048];return F}
+function detect(){const q=probe(0),code=s=>(.18*2**s)**(1/2.2);if(code(q(.01))>.11&&code(q(.99))<.86)S.inp=1}
+function auto(){const q=probe(S.inp),lo=q(.02),hi=q(.98);S.range=1;S.ev=0;S.warm=0;S.tint=0;if(S.inp==1){S.range=Math.min(2.5,Math.max(.8,6.4/Math.max(hi-lo,.5)));S.ev=(3.1/S.range)-hi;const m=(q(.5)+S.ev)*S.range;S.ev+=Math.max(-.8,Math.min(1.2,(-.35-m)*.6))/S.range}else if(S.inp>1&&S.inp!=9&&S.inp!=10&&S.inp!=20)S.ev=Math.max(-2,Math.min(2,(-.6-q(.5))*.5));if(S.inp)S.tint=+Math.min(0,Math.max(-.7,-q.mag*S.range*1.6)).toFixed(2);if(S.inp)S.warm=+Math.max(-.7,Math.min(.9,q.cast*S.range*(q.cast>0?.95:.15))).toFixed(2);S.ev=+S.ev.toFixed(2);S.range=+S.range.toFixed(2)}
+async function load(f){if(busy)return;try{vfile=null;if(video){video.pause();URL.revokeObjectURL(video.src);video=null}
+ if(f.type.startsWith('video/')){const v=document.createElement('video');v.muted=v.loop=v.playsInline=true;v.src=URL.createObjectURL(f);await new Promise((r,j)=>{v.onloadeddata=r;v.onerror=()=>j(Error())});await v.play();video=v;vfile=f;setSource(v,v.videoWidth,v.videoHeight)}
+ else{const b=await createImageBitmap(f),c=new OffscreenCanvas(b.width,b.height);c.getContext('2d').drawImage(b,0,0);setSource(c,b.width,b.height)}
+ $('play').hidden=$('seek').hidden=!video;$('png').textContent=video?'Save this frame':'Save image';$('play').textContent='Pause';$('msg').textContent=f.name+(S.inp==1?' · looks flat, so levels were expanded':'')}
+ catch(e){$('msg').textContent=`Could not open ${f.name}. Browsers read JPG, PNG, WebP, MP4 (H.264) and WebM. For ProRes or RAW, save a still or use the Resolve effect.`}}
+// --- render
+const film=(o={})=>({...S,uL:KEYS.map(k=>LOOKS[S.look][k]),um:S.gate*1000/W,...o});
+function glow(sigma,A,B){const d=Math.max(1,Math.min(8,Math.floor(sigma/2))),w=Math.ceil(W/d),h=Math.ceil(H/d);size(A,w,h);size(B,w,h);run(P.down,A.f,w,h,{t:lin.t,d});const sg=Math.max(sigma/d,.4);run(P.blur,B.f,w,h,{t:A.t,dir:[1/w,0],sg});run(P.blur,A.f,w,h,{t:B.t,dir:[0,1/h],sg})}
+function render(sp){size(lin,W,H);run(P.prep,lin.f,W,H,{t:srcT,inp:S.inp,ev:S.ev,range:S.range});
+ if(S.hal>0)glow(130*W/(S.gate*1000),h1,h2);if(S.bloom>0)glow(.014*W,b1,b2);
+ const f=frame,w=video?S.weave*.0022:0;
+ run(P.out,null,W,H,film({t:lin.t,h:S.hal>0?h1.t:lin.t,b:S.bloom>0?b1.t:lin.t,src:srcT,split:sp,seed:f%997,weave:[w*Math.sin(f*.21)*Math.cos(f*.083),w*Math.sin(f*.17+1)*Math.cos(f*.119)]}))}
+function drawThumbs(){const w=160,h=Math.max(20,Math.min(480,Math.round(160*H/W)));size(th,w,h);const a=new Float32Array(w*h*4);LOOKS.forEach((l,i)=>{run(P.out,th.f,w,h,film({uL:KEYS.map(k=>l[k]),t:lin.t,h:lin.t,b:lin.t,src:srcT,split:0,seed:0,weave:[0,0],hal:0,bloom:0,grain:0}));gl.readPixels(0,0,w,h,gl.RGBA,gl.FLOAT,a);
+ const C=cards[i].querySelector('canvas');if(C.height!=h)C.height=h;const x=C.getContext('2d'),m=x.createImageData(w,h);for(let y=0;y<h;y++)for(let k=0;k<w*4;k++)m.data[y*w*4+k]=a[(h-1-y)*w*4+k]*255;x.putImageData(m,0,0)})}
+let tl=0;
+function tick(t){if(busy)return requestAnimationFrame(tick);if(video&&!video.paused){upload();frame++;need=true;if(document.activeElement!=$('seek')){$('seek').value=video.currentTime/video.duration;$('seek').style.setProperty('--p',$('seek').value*100+'%')}}
+ if(need&&W){need=false;render(cmp?split:0);if(thumbs&&t-tl>120){thumbs=false;tl=t;drawThumbs()}else if(thumbs)need=true}requestAnimationFrame(tick)}
+// --- view
+let full=false;
+function fit(){const v=$('view');v.classList.toggle('full',full);const k=full?1/devicePixelRatio:Math.min(v.clientWidth/W,v.clientHeight/H);cv.style.width=W*k+'px';cv.style.height=H*k+'px';$('split').style.left=split*100+'%'}
+new ResizeObserver(fit).observe($('view'));
+$('zoom').onclick=()=>{full=!full;$('zoom').textContent=full?'Fit':'100%';fit();if(full){const v=$('view');v.scrollTo((v.scrollWidth-v.clientWidth)/2,(v.scrollHeight-v.clientHeight)/2)}};
+$('cmp').onclick=()=>{cmp=!cmp;$('cmp').setAttribute('aria-pressed',cmp);$('cmp').textContent=cmp?'Stop comparing':'Compare';$('split').hidden=!cmp;need=true};
+let drag=false;const mv=e=>{const r=cv.getBoundingClientRect();split=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));fit();need=true};
+$('wrap').onpointerdown=e=>{if(!cmp)return;drag=true;$('wrap').setPointerCapture(e.pointerId);mv(e)};$('wrap').onpointermove=e=>drag&&mv(e);$('wrap').onpointerup=$('wrap').onpointercancel=()=>drag=false;
+$('open').onclick=()=>$('file').click();$('file').onchange=e=>{e.target.files[0]&&load(e.target.files[0]);e.target.value=''};
+ondragover=e=>{e.preventDefault();$('view').classList.add('drop')};ondragleave=()=>$('view').classList.remove('drop');ondrop=e=>{e.preventDefault();$('view').classList.remove('drop');e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])};
+$('play').onclick=()=>{video.paused?video.play():video.pause();$('play').textContent=video.paused?'Play':'Pause'};
+$('seek').oninput=()=>{video.currentTime=$('seek').value*video.duration;video.onseeked=()=>{upload();need=true}};
+$('auto').onclick=()=>{auto();sync()};$('reset').onclick=()=>{const i=S.inp;Object.assign(S,DEF,{inp:i});auto();sync()};
+// Frame-accurate video export. Reads MP4/MOV, decodes with WebCodecs, grades every frame, writes H.264.
+// Sound is copied byte for byte.
+const FCC=(v,o)=>String.fromCharCode(v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2),v.getUint8(o+3));
+const U64=(v,o)=>v.getUint32(o)*4294967296+v.getUint32(o+4);
+function boxes(v,a,b){const r=[];while(a+8<=b){let s=v.getUint32(a),h=8;const t=FCC(v,a+4);if(s==1){s=U64(v,a+8);h=16}else if(s==0)s=b-a;if(s<h||a+s>b)break;r.push({t,a,d:a+h,e:a+s});a+=s}return r}
+const kid=(v,b,...path)=>{for(const t of path){b=b&&boxes(v,b.d,b.e).find(x=>x.t==t)}return b};
+class Unsupported extends Error{}
+async function readMovie(file){
+ let p=0,moov=null,brand='',frag=false;
+ while(p+8<=file.size){const v=new DataView(await file.slice(p,p+16).arrayBuffer());let s=v.getUint32(0);const t=FCC(v,4);if(s==1)s=U64(v,8);else if(s==0)s=file.size-p;if(s<8)break;
+  if(t=='ftyp')brand=FCC(v,8);if(t=='moof')frag=true;if(t=='moov')moov=new DataView(await file.slice(p,p+s).arrayBuffer());p+=s}
+ if(!moov)throw new Unsupported('Video export reads MP4 and MOV files. Convert this clip to MP4 first.');
+ if(frag)throw new Unsupported('This is a fragmented MP4, which export cannot read yet. Re-save it as a normal MP4 first.');
+ const v=moov,root={d:8,e:v.byteLength},mv=kid(v,root,'mvhd'),V1=v.getUint8(mv.d),scale=v.getUint32(mv.d+(V1?20:12));
+ const out={brand,scale,moov:v,file,video:null,audio:null};
+ for(const tk of boxes(v,root.d,root.e).filter(b=>b.t=='trak')){const mdia=kid(v,tk,'mdia'),kind=FCC(v,kid(v,mdia,'hdlr').d+8);if(kind=='vide'&&!out.video)out.video=videoTrack(v,tk,mdia,scale);else if(kind=='soun'&&!out.audio)out.audio=audioTrack(v,tk,mdia)}
+ if(!out.video||!out.video.samples.length)throw new Unsupported('No video track was found in this file.');
+ return out}
+function chunkMap(v,st){const co=kid(v,st,'stco'),c6=kid(v,st,'co64'),b=co||c6,n=v.getUint32(b.d+4),off=[];for(let i=0;i<n;i++)off.push(co?v.getUint32(b.d+8+i*4):U64(v,b.d+8+i*8));
+ const sc=kid(v,st,'stsc'),m=v.getUint32(sc.d+4),per=new Array(n);for(let i=0;i<m;i++){const f=v.getUint32(sc.d+8+i*12)-1,c=v.getUint32(sc.d+12+i*12),e=i+1<m?v.getUint32(sc.d+20+i*12)-1:n;for(let k=f;k<e;k++)per[k]=c}return{off,per}}
+function videoTrack(v,tk,mdia,scale){
+ const th=kid(v,tk,'tkhd'),mo=th.d+(v.getUint8(th.d)?52:40),mx=[0,4,12,16].map(o=>Math.round(v.getInt32(mo+o)/65536));
+ const rot={'1,0,0,1':0,'0,1,-1,0':90,'-1,0,0,-1':180,'0,-1,1,0':270}[mx.join()]??0;
+ const mh=kid(v,mdia,'mdhd'),ts=v.getUint32(mh.d+(v.getUint8(mh.d)?20:12)),st=kid(v,mdia,'minf','stbl'),sd=kid(v,st,'stsd'),en=boxes(v,sd.d+8,sd.e)[0];
+ const w=v.getUint16(en.d+24),h=v.getUint16(en.d+26),ex=boxes(v,en.d+78,en.e),H=n=>n.toString(16).padStart(2,'0'),raw=b=>new Uint8Array(v.buffer.slice(v.byteOffset+b.d,v.byteOffset+b.e));let codec,description;
+ const a=ex.find(b=>b.t=='avcC'),c=ex.find(b=>b.t=='hvcC'),o=ex.find(b=>b.t=='av1C');
+ if(a){description=raw(a);codec=en.t+'.'+H(description[1])+H(description[2])+H(description[3])}
+ else if(c){description=raw(c);const d=description;let f=((d[2]<<24|d[3]<<16|d[4]<<8|d[5])>>>0),r=0;for(let i=0;i<32;i++){r=(r<<1|f&1)>>>0;f>>>=1}const k=[...d.slice(6,12)];while(k.length&&!k.at(-1))k.pop();codec=`${en.t}.${['','A','B','C'][d[1]>>6]}${d[1]&31}.${r.toString(16)}.${d[1]>>5&1?'H':'L'}${d[12]}${k.map(x=>'.'+x.toString(16)).join('')}`}
+ else if(o){const d=raw(o);codec=`av01.${d[1]>>5}.${String(d[1]&31).padStart(2,'0')}${d[2]>>7?'H':'M'}.${d[2]>>6&1?(d[2]>>5&1?12:10):'08'}`}
+ else throw new Unsupported(`Browsers cannot decode this video format (${en.t.trim()}). Convert it to H.264 or HEVC first, or use the Resolve effect.`);
+ const {off,per}=chunkMap(v,st),sz=kid(v,st,'stsz'),fix=v.getUint32(sz.d+4),n=v.getUint32(sz.d+8),S=[];let i=0;
+ off.forEach((q,k)=>{for(let j=0;j<per[k]&&i<n;j++,i++){const s=fix||v.getUint32(sz.d+12+i*4);S.push({off:q,size:s,key:false});q+=s}});
+ const tt=kid(v,st,'stts');let t=0;i=0;for(let k=0,m=v.getUint32(tt.d+4);k<m;k++){const c=v.getUint32(tt.d+8+k*8),d=v.getUint32(tt.d+12+k*8);for(let j=0;j<c&&i<S.length;j++){S[i].pts=t;S[i].dur=d;i++;t+=d}}
+ const ct=kid(v,st,'ctts');if(ct){i=0;for(let k=0,m=v.getUint32(ct.d+4);k<m;k++){const c=v.getUint32(ct.d+8+k*8),d=v.getInt32(ct.d+12+k*8);for(let j=0;j<c&&i<S.length;j++)S[i++].pts+=d}}
+ const ss=kid(v,st,'stss');if(ss)for(let k=0,m=v.getUint32(ss.d+4);k<m;k++)S[v.getUint32(ss.d+8+k*4)-1].key=true;else S.forEach(s=>s.key=true);
+ // edit list: skip trimmed lead-in, honour a delayed start
+ let start=S.reduce((m,s)=>Math.min(m,s.pts),Infinity),delay=0,len=Infinity;const el=kid(v,tk,'edts','elst');
+ if(el){const V=v.getUint8(el.d),m=v.getUint32(el.d+4);let q=el.d+8;for(let k=0;k<m;k++){const du=V?U64(v,q):v.getUint32(q),neg=v.getInt32(q+(V?8:4))<0,me=V?U64(v,q+8):v.getUint32(q+4);if(neg)delay+=du;else{start=me;if(du)len=du/scale*ts;break}q+=V?20:12}}
+ return{w,h,rot,ts,codec,description,samples:S,start,delay,len}}
+function audioTrack(v,tk,mdia){const st=kid(v,mdia,'minf','stbl'),sd=kid(v,st,'stsd'),en=boxes(v,sd.d+8,sd.e)[0];if(!en||!kid(v,st,'stsz'))return null;
+ const {off,per}=chunkMap(v,st),sz=kid(v,st,'stsz'),fix=v.getUint32(sz.d+4),pcm=/^(sowt|twos|in24|in32|lpcm|fl32|fl64|ipcm|fpcm|raw |NONE)$/.test(en.t);let i=0,unit=fix;
+ if(pcm&&fix<=1){const ver=v.getUint16(en.d+8);unit=ver==1?v.getUint32(en.d+28)/Math.max(1,v.getUint32(en.d+20)):ver==0?v.getUint16(en.d+16)*v.getUint16(en.d+18)/8:v.getUint32(en.d+56)}
+ const chunks=off.map((o,k)=>{let s=0;if(unit)s=unit*per[k];else for(let j=0;j<per[k];j++)s+=v.getUint32(sz.d+12+4*i++);return{off:o,size:s}});
+ const th=kid(v,tk,'tkhd');return{tk,chunks,mp4:en.t=='mp4a'||en.t=='ac-3'||en.t=='Opus',id:v.getUint32(th.d+(v.getUint8(th.d)?20:12)),dur:v.getUint8(th.d)?U64(v,th.d+28):v.getUint32(th.d+20)}}
+// --- writing
+const cat=a=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let p=0;for(const x of a){o.set(x,p);p+=x.length}return o};
+const enc=(...f)=>cat(f.map(x=>{if(x instanceof Uint8Array)return x;if(typeof x=='string')return Uint8Array.from(x,c=>c.charCodeAt(0));const[n,b]=x,o=new Uint8Array(b);let k=n;for(let i=b-1;i>=0;i--){o[i]=k%256;k=Math.floor(k/256)}return o}));
+const u4=n=>[n<0?n+4294967296:n,4],u2=n=>[n,2],u1=n=>[n,1],u8=n=>[n,8],zero=n=>new Uint8Array(n);
+const box=(t,...f)=>{const b=enc(...f);return enc(u4(b.length+8),t,b)};
+const table=(n,w,fill)=>{const o=new Uint8Array(n*w),d=new DataView(o.buffer);for(let i=0;i<n;i++)fill(d,i*w,i);return o};
+const co64=o=>box('co64',u4(0),u4(o.length),table(o.length,8,(d,p,i)=>{d.setUint32(p,Math.floor(o[i]/4294967296));d.setUint32(p+4,o[i]>>>0)}));
+const MATRIX=enc(u4(65536),zero(12),u4(65536),zero(12),u4(0x40000000));
+function copyTrack(v,b,offs){if(b.t=='stco'||b.t=='co64')return co64(offs);if(['trak','mdia','minf','stbl'].includes(b.t))return box(b.t,...boxes(v,b.d,b.e).map(k=>copyTrack(v,k,offs)));return new Uint8Array(v.buffer,v.byteOffset+b.a,b.e-b.a)}
+function writeMoov(m,frames,cfg,w,h,aOff){
+ const V=m.video,ts=V.ts,end=frames.at(-1),len=end.t+end.dur,mdur=Math.round(len/ts*m.scale),id=m.audio&&m.audio.id==1?2:1,cs=cfg.colorSpace||{};
+ const code=(k,o,d)=>o[cs[k]]??d,colr=box('colr','nclx',u2(code('primaries',{bt709:1,bt470bg:5,smpte170m:6,bt2020:9},1)),u2(code('transfer',{bt709:1,smpte170m:6,'iec61966-2-1':13},1)),u2(code('matrix',{rgb:0,bt709:1,bt470bg:5,smpte170m:6},1)),u1(cs.fullRange?128:0));
+ const entry=box('avc1',zero(6),u2(1),zero(16),u2(w),u2(h),u4(72*65536),u4(72*65536),u4(0),u2(1),zero(32),u2(24),u2(65535),box('avcC',new Uint8Array(cfg.description)),colr);
+ const runs=[];for(const f of frames){const r=runs.at(-1);if(r&&r[1]==f.dur)r[0]++;else runs.push([1,f.dur])}const keys=frames.flatMap((f,i)=>f.key?[i+1]:[]);
+ const stbl=box('stbl',box('stsd',u4(0),u4(1),entry),box('stts',u4(0),u4(runs.length),...runs.flatMap(r=>[u4(r[0]),u4(r[1])])),box('stss',u4(0),u4(keys.length),table(keys.length,4,(d,p,i)=>d.setUint32(p,keys[i]))),box('stsc',u4(0),u4(1),u4(1),u4(1),u4(1)),box('stsz',u4(0),u4(0),u4(frames.length),table(frames.length,4,(d,p,i)=>d.setUint32(p,frames[i].size))),co64(frames.map(f=>f.off)));
+ const lead=V.delay+Math.round(frames[0].t0/ts*m.scale),edits=[...(lead?[[lead,-1]]:[]),[mdur,0]];
+ const trak=box('trak',box('tkhd',u4(3),u4(0),u4(0),u4(id),u4(0),u4(lead+mdur),zero(8),u2(0),u2(0),u2(0),u2(0),MATRIX,u4(w*65536),u4(h*65536)),box('edts',box('elst',u4(0),u4(edits.length),...edits.flatMap(e=>[u4(e[0]),u4(e[1]),u4(65536)]))),
+  box('mdia',box('mdhd',u4(0),u4(0),u4(0),u4(ts),u4(len),u2(0x55c4),u2(0)),box('hdlr',u4(0),u4(0),'vide',zero(12),'Video\0'),box('minf',box('vmhd',u4(1),zero(8)),box('dinf',box('dref',u4(0),u4(1),box('url ',u4(1)))),stbl)));
+ const a=m.audio?[copyTrack(m.moov,m.audio.tk,aOff)]:[];
+ return box('moov',box('mvhd',u4(0),u4(0),u4(0),u4(m.scale),u4(Math.max(lead+mdur,m.audio?m.audio.dur:0)),u4(65536),u2(256),zero(10),MATRIX,zero(24),u4(id+(m.audio?m.audio.id:0)+1)),trak,...a)}
+const reader=file=>{let a=0,buf=new Uint8Array(0);return async(o,n)=>{if(o<a||o+n>a+buf.length){a=o;buf=new Uint8Array(await file.slice(o,o+Math.max(n,8<<20)).arrayBuffer());if(buf.length<n)throw Error('The source file ended early. It may be damaged.')}return buf.slice(o-a,o-a+n)}};
+// draw(frame, rotation, index) must leave the finished picture on `canvas`
+async function exportVideo(file,canvas,draw,progress,signal){
+ if(!('VideoEncoder'in window&&'VideoDecoder'in window))throw new Unsupported('This browser cannot encode video. Use a current version of Chrome or Edge.');
+ const m=await readMovie(file),V=m.video,w=canvas.width&~1,h=canvas.height&~1;
+ const dcfg={codec:V.codec,codedWidth:V.w,codedHeight:V.h,...(V.description&&{description:V.description})};
+ if(!(await VideoDecoder.isConfigSupported(dcfg).catch(()=>({}))).supported)throw new Unsupported(`This computer cannot decode ${V.codec} in the browser. Convert the clip to H.264 first, or use the Resolve effect.`);
+ const keep=V.samples.filter(s=>s.pts>=V.start&&s.pts<V.start+V.len),secs=keep.reduce((s,f)=>s+f.dur,0)/V.ts,fps=keep.length/secs;
+ const bitrate=Math.round(Math.min(120e6,Math.max(4e6,w*h*fps*.35)));let ecfg=null;
+ for(const codec of['avc1.640028','avc1.64002a','avc1.640033','avc1.640034','avc1.4d0034','avc1.42e034']){const c={codec,width:w,height:h,bitrate,framerate:Math.round(fps),latencyMode:'quality',avc:{format:'avc'}};if((await VideoEncoder.isConfigSupported(c).catch(()=>({}))).supported){ecfg=c;break}}
+ if(!ecfg)throw new Unsupported(`This computer cannot encode ${w} x ${h} H.264 in the browser.`);
+ const mov=m.brand=='qt  '||(m.audio&&!m.audio.mp4),head=mov?box('ftyp','qt  ',u4(512),'qt  '):box('ftyp','isom',u4(512),'isomiso2avc1mp41');
+ let pos=head.length+16,parts=[],hold=[],held=0,fail=null,cfg=null,n=0,lastKey=-Infinity;const frames=[],times=[],aOff=[],get=reader(file),getA=reader(file);
+ const put=b=>{hold.push(b);held+=b.length;pos+=b.length;if(held>32<<20){parts.push(new Blob(hold));hold=[];held=0}};
+ const durs=new Map(V.samples.map(s=>[Math.round(s.pts/V.ts*1e6),s]));
+ const en=new VideoEncoder({error:e=>fail??=e,output:(c,meta)=>{if(meta?.decoderConfig&&!cfg)cfg=meta.decoderConfig;const b=new Uint8Array(c.byteLength);c.copyTo(b);frames.push({off:pos,size:b.length,key:c.type=='key',ts:c.timestamp});put(b)}});
+ const de=new VideoDecoder({error:e=>fail??=e,output:f=>{try{const s=durs.get(f.timestamp);if(!fail&&s&&s.pts>=V.start&&s.pts<V.start+V.len){draw(f,V.rot,n);const o=new VideoFrame(canvas,{timestamp:f.timestamp,visibleRect:{x:0,y:0,width:w,height:h}}),key=f.timestamp-lastKey>=2e6;if(key)lastKey=f.timestamp;en.encode(o,{keyFrame:key});o.close();times.push(s);n++}}catch(e){fail??=e}finally{f.close()}}});
+ const check=()=>{if(signal.aborted)throw new DOMException('Cancelled','AbortError');if(fail)throw fail};
+ const sound=async upTo=>{while(m.audio&&aOff.length<upTo){const c=m.audio.chunks[aOff.length];aOff.push(pos);put(await getA(c.off,c.size))}};
+ try{en.configure(ecfg);de.configure(dcfg);
+  for(let i=0;i<V.samples.length;i++){const s=V.samples[i];check();de.decode(new EncodedVideoChunk({type:s.key?'key':'delta',timestamp:Math.round(s.pts/V.ts*1e6),data:await get(s.off,s.size)}));
+   while(de.decodeQueueSize>6||en.encodeQueueSize>6){check();await new Promise(r=>setTimeout(r,2))}
+   if(i%12==0){progress(n/keep.length);if(m.audio)await sound(Math.floor(i/V.samples.length*m.audio.chunks.length));await new Promise(r=>setTimeout(r,0))}}
+  await de.flush();check();await en.flush();check();if(m.audio)await sound(m.audio.chunks.length);
+  if(n!=keep.length||frames.length!=n)throw Error(`Only ${Math.min(n,frames.length)} of ${keep.length} frames could be processed, so nothing was saved.`);
+  const byTs=new Map(times.map(s=>[Math.round(s.pts/V.ts*1e6),s]));const t0=times[0].pts-V.start;frames.forEach((f,i)=>{const s=byTs.get(f.ts),nx=times[i+1];if(s!==times[i])throw Error('The encoder returned frames out of order.');f.t0=t0;f.t=s.pts-times[0].pts;f.dur=nx?nx.pts-s.pts:s.dur});
+  if(hold.length)parts.push(new Blob(hold));const moov=writeMoov(m,frames,cfg,w,h,aOff);progress(1);
+  return{blob:new Blob([head,enc(u4(1),'mdat',u8(pos-head.length)),...parts,moov],{type:mov?'video/quicktime':'video/mp4'}),ext:mov?'mov':'mp4',frames:n,fps,w,h,audio:!!m.audio,codec:ecfg.codec}
+ }finally{for(const c of[de,en])if(c.state!='closed')c.close()}}
+
+// --- save
+const dl=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);$('msg').textContent='Saved '+n};
+const nm=()=>'OpenEmulation-'+LOOKS[S.look].name.replace(/ /g,'-');
+$('png').onclick=()=>{render(0);cv.toBlob(b=>{dl(b,nm()+'.png');need=true})};
+let ctl=null;$('stop').onclick=()=>ctl?.abort();
+$('vid').onclick=async()=>{const v=video,keepSrc=src,was=frame,name=vfile.name.replace(/\.[^.]+$/,'')+'-'+LOOKS[S.look].name.replace(/ /g,'-');v.pause();$('play').textContent='Play';busy=true;ctl=new AbortController();
+ const lock=on=>{$('panel').inert=on;for(const i of['play','seek'])$(i).hidden=on;for(const i of['prog','stop'])$(i).hidden=!on;for(const i of['open','cmp'])$(i).disabled=on};lock(true);$('prog').value=0;$('msg').textContent='Exporting';
+ const t0=performance.now(),flat=new OffscreenCanvas(W,H),x=flat.getContext('2d',{alpha:false});let note;
+ try{const r=await exportVideo(vfile,cv,(f,rot,i)=>{x.save();x.translate(W/2,H/2);x.rotate(rot*Math.PI/180);const q=rot%180?[H,W]:[W,H];x.drawImage(f,-q[0]/2,-q[1]/2,...q);x.restore();src=flat;upload();frame=i;render(0)},p=>{$('prog').value=p;const s=(performance.now()-t0)/1000;$('msg').textContent=`Exporting ${Math.round(p*100)}%`+(p>.03&&s>2?` · about ${Math.max(1,Math.round(s/p-s))} s left`:'')},ctl.signal);
+  dl(r.blob,name+'.'+r.ext);window.lastExport=r;note=`Saved ${name}.${r.ext} · ${r.frames} frames`+(r.audio?' with original sound':'')}
+ catch(e){note=e.name=='AbortError'?'Export cancelled. Nothing was saved.':e instanceof Unsupported?e.message:'Export failed, nothing was saved: '+e.message}
+ finally{src=keepSrc;frame=was;busy=false;lock(false);upload();need=true;$('msg').textContent=note}};
+function cube(N=65){size(lt,N*N,N);run(P.lut,lt.f,N*N,N,film({N,grain:0}));const a=new Float32Array(N*N*N*4);gl.readPixels(0,0,N*N,N,gl.RGBA,gl.FLOAT,a);let s=`TITLE "${nm()}"\n# Input: ${picks.more[2][S.inp][1]}. Output: Rec.709. Color only, no grain or halation.\nLUT_3D_SIZE ${N}\n`;
+ for(let b=0;b<N;b++)for(let g=0;g<N;g++)for(let r=0;r<N;r++){const i=(g*N*N+b*N+r)*4;s+=`${a[i].toFixed(6)} ${a[i+1].toFixed(6)} ${a[i+2].toFixed(6)}\n`}return s}
+$('lut').onclick=()=>dl(new Blob([cube()]),nm()+'.cube');$('dctl').onclick=()=>dl(new Blob([DCTL]),'OpenEmulation.dctl');
+// --- sample scene
+(()=>{const c=new OffscreenCanvas(1600,900),x=c.getContext('2d'),g=(a,b,s)=>{const q=x.createLinearGradient(...a);s.forEach((v,i)=>q.addColorStop(i/(s.length-1),v));x.fillStyle=q;x.fillRect(...b)};
+ g([0,0,0,520],[0,0,1600,520],['#24365f','#6d7fa3','#e0a883','#ffe2ae']);x.fillStyle='#fffbe8';x.beginPath();x.arc(1180,400,46,0,7);x.fill();
+ g([0,520,0,900],[0,520,1600,380],['#4d4a48','#23262b']);x.fillStyle='#2b3a2c';for(let i=0;i<34;i++){x.beginPath();x.arc(i*50,520+Math.sin(i*2.1)*12,42+18*Math.sin(i*1.3),0,7);x.fill()}
+ x.fillStyle='#14161b';x.fillRect(90,150,400,440);x.strokeStyle='#ffd9d0';x.lineWidth=9;x.strokeRect(130,190,320,110);x.fillStyle='#ffe6df';x.font='600 74px Segoe UI,sans-serif';x.textAlign='center';x.fillText('OPEN',290,271);
+ for(let i=0;i<8;i++){x.fillStyle=i%3?'#3b3227':'#ffdf9c';x.fillRect(130+(i%4)*84,340+(i>>3)*90+(i>3?100:0),56,70)}
+ const ball=(X,Y,R,h,m,d)=>{const q=x.createRadialGradient(X-R*.35,Y-R*.4,R*.08,X,Y,R);q.addColorStop(0,h);q.addColorStop(.45,m);q.addColorStop(1,d);x.fillStyle=q;x.beginPath();x.arc(X,Y,R,0,7);x.fill()};
+ [['#ee6a58','#b3241d','#3d0b0c'],['#6f95ea','#2146a6','#0b1540'],['#f3cfb4','#c98f6e','#5a3426'],['#b98262','#7d4a33','#2c1710'],['#8fbf6a','#4b7a34','#17290f'],['#f7d768','#cf9d1f','#4f3806']].forEach((p,i)=>ball(610+i*165,690,74,...p));
+ for(let i=0;i<11;i++){const v=Math.round(255*i/10);x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(90+i*129.1,820,130,44)}
+ setSource(c,1600,900)})();
+requestAnimationFrame(tick);
+</script></body></html>

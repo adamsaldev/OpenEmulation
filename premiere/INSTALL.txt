@@ -1,0 +1,27 @@
+OpenEmulation 0.5 for Premiere Pro (Windows)
+Free and open source, MIT license.
+
+INSTALL
+1. Close Premiere.
+2. Copy OpenEmulation.aex into this folder and approve the administrator prompt:
+   C:\Program Files\Adobe\Common\Plug-ins\7.0\MediaCore
+3. Open Premiere. Find it under Effects > Video Effects > OpenEmulation.
+
+USE
+1. Convert your footage first, for example to Rec.709 with your camera's LUT in Lumetri.
+2. Put OpenEmulation below that conversion in Effect Controls.
+3. Set Input to the space you converted to. Leave Output on Auto.
+4. Pick a Look, then adjust.
+
+FAST PLAYBACK
+Needs an NVIDIA card. In File > Project Settings > General, choose GPU Acceleration (CUDA).
+Without it the effect runs on the processor, about half a second per 4K frame.
+
+NOT SHOWING UP?
+Restart Premiere and search the Effects panel for "OpenEmulation".
+If it is still missing, right-click OpenEmulation.aex, choose Properties, tick Unblock if it is there, and restart Premiere again.
+
+UNINSTALL
+Close Premiere and delete OpenEmulation.aex from the folder above.
+
+Tested in Premiere Pro 2026 on Windows 11 with an NVIDIA card. Other setups are untested. macOS is not available yet.
