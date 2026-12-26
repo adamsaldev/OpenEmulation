@@ -3,14 +3,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/adamsaldev/OpenEmulation/releases/download/v0.5/OpenEmulation-0.5-Windows.zip"><img src="https://img.shields.io/badge/Download_for_Windows-v0.5-d8322e?style=for-the-badge" alt="Download OpenEmulation 0.5 for Windows"></a>
+  <a href="https://github.com/adamsaldev/OpenEmulation/releases/download/v0.5/OpenEmulation-0.5-Windows.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/download-dark.svg"><img src="docs/images/badges/download-light.svg" alt="Download OpenEmulation 0.5 for Windows"></picture></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Premiere_Pro-2026-3a45cf" alt="Premiere Pro 2026">
-  <img src="https://img.shields.io/badge/GPU-NVIDIA_CUDA-1fae45" alt="GPU: NVIDIA CUDA">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/status-pre--release-b58a00" alt="Status: pre-release">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-premiere-dark.svg"><img src="docs/images/badges/badge-premiere-light.svg" alt="Premiere Pro 2026"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-gpu-dark.svg"><img src="docs/images/badges/badge-gpu-light.svg" alt="GPU: NVIDIA CUDA"></picture>
+  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-license-dark.svg"><img src="docs/images/badges/badge-license-light.svg" alt="MIT license"></picture></a>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-status-dark.svg"><img src="docs/images/badges/badge-status-light.svg" alt="Status: pre-release"></picture>
 </p>
 
 <p align="center">

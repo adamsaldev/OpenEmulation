@@ -31,4 +31,4 @@ The `jacket` picture is *Tears of Steel* frame `05_1a_00789`.
 
 `logo.svg`, `logo-white.svg` and `dye-density.svg` were made for this project and are MIT licensed.
 
-Text in `hero` and `looks` is set in [Host Grotesk](https://github.com/google/fonts/tree/main/ofl/hostgrotesk) (SIL Open Font License 1.1).
+The badges in `badges/` were made for this project and are MIT licensed. Text in `hero`, `looks` and the badges is set in [Host Grotesk](https://github.com/google/fonts/tree/main/ofl/hostgrotesk) (SIL Open Font License 1.1).
