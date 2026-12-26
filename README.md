@@ -8,9 +8,9 @@
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-premiere-dark.svg"><img src="docs/images/badges/badge-premiere-light.svg" alt="Premiere Pro 2026"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-gpu-dark.svg"><img src="docs/images/badges/badge-gpu-light.svg" alt="GPU: NVIDIA CUDA"></picture>
-  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-license-dark.svg"><img src="docs/images/badges/badge-license-light.svg" alt="MIT license"></picture></a>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-status-dark.svg"><img src="docs/images/badges/badge-status-light.svg" alt="Status: pre-release"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-gpu-dark.svg"><img src="docs/images/badges/badge-gpu-light.svg" alt="NVIDIA CUDA"></picture>
+  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-license-dark.svg"><img src="docs/images/badges/badge-license-light.svg" alt="MIT License"></picture></a>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/badges/badge-status-dark.svg"><img src="docs/images/badges/badge-status-light.svg" alt="Pre-release"></picture>
 </p>
 
 <p align="center">
