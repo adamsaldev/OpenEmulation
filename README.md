@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/cover-fair.jpg" alt="OpenEmulation: film emulation for Premiere Pro, free and open source. A woman in a yellow sweater at a colorful fairground, split between plain Rec.709 and the film look.">
+  <img src="docs/images/cover-log.jpg" alt="OpenEmulation: film emulation for Premiere Pro, free and open source. A woman in pink among green vines, split between flat S-Log3 camera footage and the same frame converted to Rec.709 with OpenEmulation on top.">
 </p>
 
 <p align="center">
