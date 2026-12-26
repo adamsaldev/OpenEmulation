@@ -33,12 +33,25 @@ OpenEmulation gives digital footage the color, grain and glow of a film print. I
 </table>
 
 ## Before and after
-| Rec.709 | With OpenEmulation |
-|:---:|:---:|
-| <img src="docs/images/garden-before.jpg" width="100%" alt="Woman with flowers in her hair among green leaves, Rec.709"> | <img src="docs/images/garden-after.jpg" width="100%" alt="Woman with flowers in her hair among green leaves, with OpenEmulation"> |
-| <img src="docs/images/stadium-before.jpg" width="100%" alt="Fans waving flags at a night rugby match, Rec.709"> | <img src="docs/images/stadium-after.jpg" width="100%" alt="Fans waving flags at a night rugby match, with OpenEmulation"> |
-| <img src="docs/images/umbrella-before.jpg" width="100%" alt="Woman with a red umbrella in a flower meadow, Rec.709"> | <img src="docs/images/umbrella-after.jpg" width="100%" alt="Woman with a red umbrella in a flower meadow, with OpenEmulation"> |
-| <img src="docs/images/jacket-before.jpg" width="100%" alt="Man in a blue and yellow jacket by a canal, Rec.709"> | <img src="docs/images/jacket-after.jpg" width="100%" alt="Man in a blue and yellow jacket by a canal, with OpenEmulation"> |
+<table>
+  <tr><th width="50%">Rec.709</th><th width="50%">With OpenEmulation</th></tr>
+  <tr>
+    <td width="50%"><img src="docs/images/garden-before.jpg" width="100%" alt="Woman with flowers in her hair among green leaves, Rec.709"></td>
+    <td width="50%"><img src="docs/images/garden-after.jpg" width="100%" alt="Woman with flowers in her hair among green leaves, with OpenEmulation"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/stadium-before.jpg" width="100%" alt="Fans waving flags at a night rugby match, Rec.709"></td>
+    <td width="50%"><img src="docs/images/stadium-after.jpg" width="100%" alt="Fans waving flags at a night rugby match, with OpenEmulation"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/umbrella-before.jpg" width="100%" alt="Woman with a red umbrella in a flower meadow, Rec.709"></td>
+    <td width="50%"><img src="docs/images/umbrella-after.jpg" width="100%" alt="Woman with a red umbrella in a flower meadow, with OpenEmulation"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/jacket-before.jpg" width="100%" alt="Man in a blue and yellow jacket by a canal, Rec.709"></td>
+    <td width="50%"><img src="docs/images/jacket-after.jpg" width="100%" alt="Man in a blue and yellow jacket by a canal, with OpenEmulation"></td>
+  </tr>
+</table>
 
 <p align="center"><sub>Default settings: Crimson look, 35mm. Click a picture for the 2560x1440 version. <a href="docs/images/CREDITS.md">How these were made, and credits</a>.</sub></p>
 
