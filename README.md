@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner-inline.jpg" alt="OpenEmulation: film emulation for Premiere Pro, free and open source. A street scene split between plain Rec.709 and the film look.">
+  <img src="docs/images/banner-mark.jpg" alt="OpenEmulation: film emulation for Premiere Pro, free and open source. A street scene split between plain Rec.709 and the film look.">
 </p>
 
 <p align="center">
