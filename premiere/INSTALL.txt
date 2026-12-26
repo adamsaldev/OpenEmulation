@@ -1,4 +1,4 @@
-OpenEmulation 0.5 for Premiere Pro (Windows)
+OpenEmulation 0.6 for Premiere Pro (Windows)
 Free and open source, MIT license.
 
 INSTALL
@@ -14,7 +14,7 @@ USE
 4. Pick a Look, then adjust.
 
 FAST PLAYBACK
-Needs an NVIDIA card. In File > Project Settings > General, choose GPU Acceleration (CUDA).
+In File > Project Settings > General, choose GPU Acceleration (CUDA for NVIDIA cards, OpenCL for AMD and Intel).
 Without it the effect runs on the processor, about half a second per 4K frame.
 
 NOT SHOWING UP?
@@ -24,4 +24,5 @@ If it is still missing, right-click OpenEmulation.aex, choose Properties, tick U
 UNINSTALL
 Close Premiere and delete OpenEmulation.aex from the folder above.
 
-Tested in Premiere Pro 2026 on Windows 11 with an NVIDIA card. Other setups are untested. macOS is not available yet.
+Used so far in Premiere Pro 2026 on Windows 11 with an NVIDIA card. AMD and Intel cards are supported but not tested yet.
+There is also a macOS version: https://github.com/adamsaldev/OpenEmulation

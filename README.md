@@ -3,12 +3,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/adamsaldev/OpenEmulation/releases/download/v0.5/OpenEmulation-0.5-Windows.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/download-dark.svg"><img src="docs/images/buttons/download-light.svg" alt="Download OpenEmulation 0.5 for Windows"></picture></a>
+  <a href="https://github.com/adamsaldev/OpenEmulation/releases/download/v0.6/OpenEmulation-0.6-macOS.pkg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/download-macos-dark.svg"><img src="docs/images/buttons/download-macos-light.svg" alt="Download OpenEmulation 0.6 for macOS"></picture></a>
+  <a href="https://github.com/adamsaldev/OpenEmulation/releases/download/v0.6/OpenEmulation-0.6-Windows.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/download-windows-dark.svg"><img src="docs/images/buttons/download-windows-light.svg" alt="Download OpenEmulation 0.6 for Windows"></picture></a>
 </p>
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/badge-premiere-dark.svg"><img src="docs/images/buttons/badge-premiere-light.svg" alt="Premiere Pro 2026"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/badge-gpu-dark.svg"><img src="docs/images/buttons/badge-gpu-light.svg" alt="NVIDIA CUDA"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/badge-platforms-dark.svg"><img src="docs/images/buttons/badge-platforms-light.svg" alt="macOS and Windows"></picture>
   <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/badge-license-dark.svg"><img src="docs/images/buttons/badge-license-light.svg" alt="MIT License"></picture></a>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/buttons/badge-status-dark.svg"><img src="docs/images/buttons/badge-status-light.svg" alt="Pre-release"></picture>
 </p>
@@ -22,13 +23,13 @@
   <a href="#compatibility">Compatibility</a>
 </p>
 
-OpenEmulation gives digital footage the color, grain and glow of a film print. It does not apply a fixed LUT. It models the film itself: negative, color couplers, grain, halation, print stock and dyes.
+OpenEmulation is a free film emulation plugin for Premiere Pro on macOS and Windows. It gives digital footage the color, grain and glow of a film print. It does not apply a fixed LUT. It models the film itself: negative, color couplers, grain, halation, print stock and dyes.
 
 <table>
   <tr>
     <td width="33%" valign="top"><h3>Real film model</h3>Every pixel passes through a film negative, then a print, then light shining through three dyes.</td>
     <td width="33%" valign="top"><h3>Halation and grain</h3>Highlights glow red the way film does. Grain is sized for Super 8, 16mm, 35mm or 65mm.</td>
-    <td width="33%" valign="top"><h3>Fast in 4K</h3>About 1 to 3 ms of effect time per 4K frame on an RTX 5070.</td>
+    <td width="33%" valign="top"><h3>Runs on your graphics card</h3>Metal on Mac. CUDA and OpenCL on Windows, for NVIDIA, AMD and Intel. No supported card? It uses the processor.</td>
   </tr>
 </table>
 
@@ -67,14 +68,23 @@ Start with a look, then shape it:
 | Warmth, tint | Film format, from Super 8 to 65mm |
 
 ## Install
-**Windows, Premiere Pro 2026**
+### macOS
+1. [Download OpenEmulation 0.6 for macOS](https://github.com/adamsaldev/OpenEmulation/releases/download/v0.6/OpenEmulation-0.6-macOS.pkg) and close Premiere.
+2. Double-click the file. macOS will say it can't check it, because the installer isn't signed with a paid Apple developer account.
+3. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. Then follow the installer.
+4. Open Premiere.
 
-1. [Download OpenEmulation 0.5](https://github.com/adamsaldev/OpenEmulation/releases/download/v0.5/OpenEmulation-0.5-Windows.zip) and unzip it.
+One installer covers Apple silicon and Intel Macs, macOS 12 or later. To uninstall, close Premiere and delete `OpenEmulation.plugin` from `/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore`.
+
+### Windows
+1. [Download OpenEmulation 0.6 for Windows](https://github.com/adamsaldev/OpenEmulation/releases/download/v0.6/OpenEmulation-0.6-Windows.zip) and unzip it.
 2. Close Premiere.
 3. Copy `OpenEmulation.aex` into `C:\Program Files\Adobe\Common\Plug-ins\7.0\MediaCore` and approve the administrator prompt.
-4. Open Premiere. The effect is under **Effects > Video Effects > OpenEmulation**.
+4. Open Premiere.
 
 To uninstall, close Premiere and delete that file.
+
+On both, the effect is under **Effects > Video Effects > OpenEmulation**. For fast playback, choose **GPU Acceleration** in **File > Project Settings > General**.
 
 ## Use
 > [!IMPORTANT]
@@ -99,17 +109,21 @@ A digital screen makes color by adding light. A film print starts with white lig
 The dye curves were read by eye from Kodak's published data for its 2383 print film, so they are close, not lab measurements. "Primary punch" is a creative control on top; set it to 0 for the film model without it. The full model, its approximations and its sources are in [SCIENCE.md](SCIENCE.md).
 
 ## Compatibility
-| Setup | Status |
-|---|---|
-| Premiere Pro 2026, Windows 11, NVIDIA (CUDA), Rec.709 | Used on real 4K footage |
-| Other Premiere versions | Not tested |
-| AMD and Intel graphics | Runs on the processor, about half a second per 4K frame. Not tested in Premiere |
-| ACEScct and other wide-gamut sequences | Not tested in Premiere |
-| After Effects | Not tested |
-| macOS | Not available yet |
-| HDR (PQ, HLG) | Not supported |
+| Setup | Renders with | Tested so far |
+|---|---|---|
+| Windows, NVIDIA | CUDA | 0.5 used in Premiere Pro 2026 on real 4K footage. 0.6 gives the same picture in our tests |
+| Windows, AMD or Intel graphics | OpenCL | OpenCL version tested outside Premiere, on an NVIDIA card. Not yet tried on AMD or Intel |
+| Mac, Apple silicon or Intel | Metal | Installer, loading and rendering tested on both kinds of Mac, macOS 15. Not yet tried inside Premiere |
+| Any other card or renderer | Processor | Same look, slower: about half a second per 4K frame on a Ryzen 7 5800X |
 
-The plugin needs a processor with AVX2. It makes no network connections. It writes a short technical log to `%TEMP%\OpenEmulation.log` with control settings and frame sizes, which helps when reporting a problem.
+Every version is built from the same film model, and the colors match to within a tenth of an 8-bit step.
+
+- **Premiere versions:** used in Premiere Pro 2026. Others are not tested, and neither is After Effects.
+- **Color spaces:** Rec.709 is the tested route. ACEScct and other wide-gamut sequences are not tested in Premiere. HDR (PQ, HLG) is not supported.
+- **Processor:** on Windows it needs AVX2, which most computers since about 2015 have.
+- **Privacy:** no network connections. A short technical log with control settings and frame sizes is written to `%TEMP%\OpenEmulation.log` on Windows and `~/Library/Logs/OpenEmulation.log` on Mac. It helps when reporting a problem.
+
+Tried it on a setup that isn't tested yet? [Tell us how it went](https://github.com/adamsaldev/OpenEmulation/issues).
 
 <details>
 <summary><b>Browser version and DaVinci Resolve</b></summary>
@@ -124,11 +138,11 @@ These two can also decode camera log formats directly.
 <details>
 <summary><b>Build it yourself</b></summary>
 
-`node build.mjs` turns `src/engine.c` into the plugin code, the browser app and the Resolve effect. It has no dependencies. Looks are in `src/looks.mjs`. To compile the plugin, see [premiere/README.md](premiere/README.md); you need Adobe's SDKs, which are not included. The film model, its approximations and its sources are in [SCIENCE.md](SCIENCE.md).
+`node build.mjs` turns `src/engine.c` into the plugin code for every renderer, the browser app and the Resolve effect. It has no dependencies. Looks are in `src/looks.mjs`. To compile the plugin, see [premiere/README.md](premiere/README.md); you need Adobe's SDKs, which are not included. The film model, its approximations and its sources are in [SCIENCE.md](SCIENCE.md).
 
 </details>
 
 ## License
 OpenEmulation is free and open source under the [MIT license](LICENSE). The pictures have [their own licenses](docs/images/CREDITS.md).
 
-<sub>Looks other than Cinema are creative variations, not measured film stocks. Not affiliated with or endorsed by Adobe, Kodak, Sony, NVIDIA or Blackmagic Design. Product names belong to their owners.</sub>
+<sub>Looks other than Cinema are creative variations, not measured film stocks. Not affiliated with or endorsed by Adobe, Apple, Kodak, Sony, NVIDIA, AMD, Intel or Blackmagic Design. Product names belong to their owners.</sub>
