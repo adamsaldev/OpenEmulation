@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/cover-celebration.jpg" alt="OpenEmulation: film emulation for Premiere Pro, free and open source. Football players celebrating with arms spread wide, split between before and with OpenEmulation.">
+  <img src="docs/images/cover-football.jpg" alt="OpenEmulation: film emulation for Premiere Pro, free and open source. Football players celebrating with arms spread wide, split between plain Rec.709 and with OpenEmulation.">
 </p>
 
 <p align="center">
@@ -35,25 +35,25 @@ OpenEmulation is a free film emulation plugin for Premiere Pro on macOS and Wind
 
 ## Before and after
 <table>
-  <tr><th width="50%">Before</th><th width="50%">With OpenEmulation</th></tr>
+  <tr><th width="50%">Rec.709</th><th width="50%">With OpenEmulation</th></tr>
   <tr>
-    <td width="50%"><img src="docs/images/football-lopro-before.jpg" width="100%" alt="Flag football player in red with a referee behind him, before"></td>
+    <td width="50%"><img src="docs/images/football-lopro-before.jpg" width="100%" alt="Flag football player in red with a referee behind him, Rec.709"></td>
     <td width="50%"><img src="docs/images/football-lopro-after.jpg" width="100%" alt="Flag football player in red with a referee behind him, with OpenEmulation"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/football-heritage-before.jpg" width="100%" alt="Six football players in black and yellow on a green field, before"></td>
+    <td width="50%"><img src="docs/images/football-heritage-before.jpg" width="100%" alt="Six football players in black and yellow on a green field, Rec.709"></td>
     <td width="50%"><img src="docs/images/football-heritage-after.jpg" width="100%" alt="Six football players in black and yellow on a green field, with OpenEmulation"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/football-smoke-before.jpg" width="100%" alt="Football player in navy and gold running out through smoke, before"></td>
+    <td width="50%"><img src="docs/images/football-smoke-before.jpg" width="100%" alt="Football player in navy and gold running out through smoke, Rec.709"></td>
     <td width="50%"><img src="docs/images/football-smoke-after.jpg" width="100%" alt="Football player in navy and gold running out through smoke, with OpenEmulation"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/football-mascot-before.jpg" width="100%" alt="Panther mascot under stadium lights at night, before"></td>
+    <td width="50%"><img src="docs/images/football-mascot-before.jpg" width="100%" alt="Panther mascot under stadium lights at night, Rec.709"></td>
     <td width="50%"><img src="docs/images/football-mascot-after.jpg" width="100%" alt="Panther mascot under stadium lights at night, with OpenEmulation"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/football-celebrate-before.jpg" width="100%" alt="Football players celebrating with arms spread wide, before"></td>
+    <td width="50%"><img src="docs/images/football-celebrate-before.jpg" width="100%" alt="Football players celebrating with arms spread wide, Rec.709"></td>
     <td width="50%"><img src="docs/images/football-celebrate-after.jpg" width="100%" alt="Football players celebrating with arms spread wide, with OpenEmulation"></td>
   </tr>
 </table>
