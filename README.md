@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/cover-log.jpg" alt="OpenEmulation: film emulation for Premiere Pro, free and open source. A woman in pink among green vines, split between flat S-Log3 camera footage and the same frame converted to Rec.709 with OpenEmulation on top.">
+  <img src="docs/images/cover-celebration.jpg" alt="OpenEmulation: film emulation for Premiere Pro, free and open source. Football players celebrating with arms spread wide, split between before and with OpenEmulation.">
 </p>
 
 <p align="center">
@@ -35,26 +35,30 @@ OpenEmulation is a free film emulation plugin for Premiere Pro on macOS and Wind
 
 ## Before and after
 <table>
-  <tr><th width="50%">Rec.709</th><th width="50%">With OpenEmulation</th></tr>
+  <tr><th width="50%">Before</th><th width="50%">With OpenEmulation</th></tr>
   <tr>
-    <td width="50%"><img src="docs/images/garden-before.jpg" width="100%" alt="Woman with flowers in her hair among green leaves, Rec.709"></td>
-    <td width="50%"><img src="docs/images/garden-after.jpg" width="100%" alt="Woman with flowers in her hair among green leaves, with OpenEmulation"></td>
+    <td width="50%"><img src="docs/images/football-lopro-before.jpg" width="100%" alt="Flag football player in red with a referee behind him, before"></td>
+    <td width="50%"><img src="docs/images/football-lopro-after.jpg" width="100%" alt="Flag football player in red with a referee behind him, with OpenEmulation"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/stadium-before.jpg" width="100%" alt="Fans waving flags at a night rugby match, Rec.709"></td>
-    <td width="50%"><img src="docs/images/stadium-after.jpg" width="100%" alt="Fans waving flags at a night rugby match, with OpenEmulation"></td>
+    <td width="50%"><img src="docs/images/football-heritage-before.jpg" width="100%" alt="Six football players in black and yellow on a green field, before"></td>
+    <td width="50%"><img src="docs/images/football-heritage-after.jpg" width="100%" alt="Six football players in black and yellow on a green field, with OpenEmulation"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/umbrella-before.jpg" width="100%" alt="Woman with a red umbrella in a flower meadow, Rec.709"></td>
-    <td width="50%"><img src="docs/images/umbrella-after.jpg" width="100%" alt="Woman with a red umbrella in a flower meadow, with OpenEmulation"></td>
+    <td width="50%"><img src="docs/images/football-smoke-before.jpg" width="100%" alt="Football player in navy and gold running out through smoke, before"></td>
+    <td width="50%"><img src="docs/images/football-smoke-after.jpg" width="100%" alt="Football player in navy and gold running out through smoke, with OpenEmulation"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/jacket-before.jpg" width="100%" alt="Man in a blue and yellow jacket by a canal, Rec.709"></td>
-    <td width="50%"><img src="docs/images/jacket-after.jpg" width="100%" alt="Man in a blue and yellow jacket by a canal, with OpenEmulation"></td>
+    <td width="50%"><img src="docs/images/football-mascot-before.jpg" width="100%" alt="Panther mascot under stadium lights at night, before"></td>
+    <td width="50%"><img src="docs/images/football-mascot-after.jpg" width="100%" alt="Panther mascot under stadium lights at night, with OpenEmulation"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/football-celebrate-before.jpg" width="100%" alt="Football players celebrating with arms spread wide, before"></td>
+    <td width="50%"><img src="docs/images/football-celebrate-after.jpg" width="100%" alt="Football players celebrating with arms spread wide, with OpenEmulation"></td>
   </tr>
 </table>
 
-<p align="center"><sub>Default settings: Crimson look, 35mm. Click a picture for the 2560x1440 version. <a href="docs/images/CREDITS.md">How these were made, and credits</a>.</sub></p>
+<p align="center"><sub>Click a picture to see it larger. <a href="docs/images/CREDITS.md">Picture credits</a>.</sub></p>
 
 ## Eight looks
 <p align="center"><img src="docs/images/looks.jpg" alt="The same portrait in eight looks: Cinema, Crimson, Golden, Night Drive, Portrait, Chrome, Faded and Silver"></p>
